@@ -811,6 +811,15 @@ function excelDateToStr(v){
   // [CAMBIO 10/12/2026] Antes solo aceptaba dd/mm/aaaa; ahora también dd-mm-aaaa (formato presente en la planilla).
   m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
   if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  // [CAMBIO 10/12/2026] El Web App devuelve la columna C (fecha) como texto largo de JavaScript,
+  // ej. "Fri Jul 03 2026 00:00:00 GMT-0300 (hora estándar de Argentina)". Se toma el día/mes/año escrito en el texto
+  // (sin convertir a UTC, para no correr la fecha un día).
+  m = s.match(/^[A-Za-z]{3} ([A-Za-z]{3}) (\d{1,2}) (\d{4})/);
+  if(m){
+    const MES = {jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+    const mm = MES[m[1].toLowerCase()];
+    if(mm) return `${m[3]}-${mm}-${m[2].padStart(2,'0')}`;
+  }
   return null;
 }
 
