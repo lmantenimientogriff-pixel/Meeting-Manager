@@ -447,6 +447,33 @@ button { cursor: pointer; font-family: inherit; }
 <!-- MAIN -->
 <div class="main-wrap">
 
+  <!-- FILTER BAR — [CAMBIO 10/12/2026] movida al inicio, igual que en los demás sistemas -->
+  <div class="filter-bar">
+    <label>Filtros</label>
+    <input type="text" class="search-input" id="search-input" placeholder="Buscar tema, desarrollo o conductor...">
+    <select class="filter-select" id="filter-conductor" onchange="applyFilters()">
+      <option value="">Todos los conductores</option>
+    </select>
+    <select class="filter-select" id="filter-valoracion" onchange="applyFilters()">
+      <option value="">Toda valoración</option>
+      <option value="positivo">✓ Positivo (Óptimo / Destacable)</option>
+      <option value="aceptable">● Aceptable</option>
+      <option value="mejorar">△ A mejorar / Debe mejorar</option>
+      <option value="critico">✕ Crítico / No aceptable</option>
+      <option value="informativo">· Informativo</option>
+    </select>
+    <input type="date" class="filter-date" id="filter-desde" onchange="applyFilters()">
+    <span style="color:#ccc">→</span>
+    <input type="date" class="filter-date" id="filter-hasta" onchange="applyFilters()">
+    <div class="filter-sep"></div>
+    <span id="filter-count"></span>
+    <button class="btn-clear" onclick="clearFilters()">✕ Limpiar</button>
+    <div class="view-btns">
+      <button class="view-btn active" id="vb-temas" onclick="setView('temas',null)">Temas</button>
+      <button class="view-btn" id="vb-conductores" onclick="setView('conductores',null)">Conductores</button>
+    </div>
+  </div>
+
   <!-- ACTUALIZAR BASE DE DATOS -->
   <div class="panel" id="updatePanel">
     <div class="panel-header" id="updateToggle" onclick="togglePanel('update')">
@@ -556,32 +583,7 @@ button { cursor: pointer; font-family: inherit; }
     <div id="chartWrap" style="padding:16px; overflow-x:auto;"></div>
   </div>
 
-  <!-- FILTER BAR -->
-  <div class="filter-bar">
-    <label>Filtros</label>
-    <input type="text" class="search-input" id="search-input" placeholder="Buscar tema, desarrollo o conductor...">
-    <select class="filter-select" id="filter-conductor" onchange="applyFilters()">
-      <option value="">Todos los conductores</option>
-    </select>
-    <select class="filter-select" id="filter-valoracion" onchange="applyFilters()">
-      <option value="">Toda valoración</option>
-      <option value="positivo">✓ Positivo (Óptimo / Destacable)</option>
-      <option value="aceptable">● Aceptable</option>
-      <option value="mejorar">△ A mejorar / Debe mejorar</option>
-      <option value="critico">✕ Crítico / No aceptable</option>
-      <option value="informativo">· Informativo</option>
-    </select>
-    <input type="date" class="filter-date" id="filter-desde" onchange="applyFilters()">
-    <span style="color:#ccc">→</span>
-    <input type="date" class="filter-date" id="filter-hasta" onchange="applyFilters()">
-    <div class="filter-sep"></div>
-    <span id="filter-count"></span>
-    <button class="btn-clear" onclick="clearFilters()">✕ Limpiar</button>
-    <div class="view-btns">
-      <button class="view-btn active" id="vb-temas" onclick="setView('temas',null)">Temas</button>
-      <button class="view-btn" id="vb-conductores" onclick="setView('conductores',null)">Conductores</button>
-    </div>
-  </div>
+  <!-- [CAMBIO 10/12/2026] La barra de filtros estaba acá (debajo del gráfico mensual); se movió arriba de todo -->
 
   <!-- VIEWS -->
   <div id="view-temas"></div>
