@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- [CAMBIO 10/12/2026] Antes: "Actas de Reunión — Griffouliere S.A." -->
+<title>Meeting Manager — Griffouliere S.A.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{ --R:#C00000; --N:#1a1a1a; --BG:#f4f5f7; --BO:#e0e2e8; --GT:#6b7280; --G:#1D9E75; --A:#EF9F27; --O:#E07B39; --B:#378ADD; }
+/* ── RESET & BASE ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Calibri, 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+  font-size: 13.5px;
+  background: #f4f5f7;
+  color: #1a1a1a;
+  min-height: 100vh;
+}
+a { text-decoration: none; color: inherit; }
+button { cursor: pointer; font-family: inherit; }
+
+/* ── TOP BAR ──────────────────────────────────────────────────────── */
+.topbar {
+  background: var(--N);
+  padding: 0 16px;
+  display: flex; align-items: center;
+  height: 52px; gap: 12px;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.logo-pill {
+  background: var(--R); color: #fff;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.5px;
+  padding: 5px 9px; border-radius: 2px;
+  white-space: nowrap;
+}
+.topbar-title { font-size: 15px; font-weight: 600; color: #fff; flex: 1; }
+.topbar-actions { display:flex; gap:8px; }
+.btn-outline {
+  border: none; background: rgba(255,255,255,.12);
+  border-radius: 6px; padding: 7px 14px;
+  font-size: 12.5px; font-weight: 600; color: #fff;
+  transition: background .12s;
+}
+.btn-outline:hover { background: rgba(255,255,255,.22); }
+
+/* ── PAGE HEADER ──────────────────────────────────────────────────── */
+.page-header {
+  background: #fff;
+  border-bottom: 1px solid #e0e2e8;
+  padding: 18px 28px 14px;
+}
+.page-header h1 {
+  font-size: 24px; font-weight: 700;
+  letter-spacing: -0.3px; color: var(--N);
+  line-height: 1.2;
+}
+.page-meta {
+  font-size: 12px; color: #6b7280; margin-top: 4px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.page-meta strong { color: #1a1a1a; }
+.data-banner {
+  margin-top:10px; padding:7px 12px; background:#fffbeb; border:1px solid #fde68a;
+  border-radius:6px; font-size:11.5px; color:#92400e; display:none; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.data-banner.show { display:flex; }
+.data-banner button { border:1px solid #EF9F27; background:#fff; color:#92400e; border-radius:4px; padding:2px 8px; font-size:11px; }
+
+/* ── USER/VIEW BAR ────────────────────────────────────────────────── */
+.user-bar {
+  background: #fff;
+  border-bottom: 2px solid #e0e2e8;
+  padding: 0 28px;
+  display: flex; align-items: center; gap: 0;
+}
+.user-tab {
+  padding: 11px 18px;
+  font-size: 12px; font-weight: 600;
+  color: #6b7280; background: none; border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color .12s, border-color .12s;
+  white-space: nowrap;
+}
+.user-tab:hover { color: var(--N); }
+.user-tab.active { color: var(--N); border-bottom-color: var(--R); }
+
+/* ── MAIN LAYOUT ──────────────────────────────────────────────────── */
+.main-wrap { max-width: 1500px; margin: 0 auto; padding: 20px 28px 60px; }
+
+/* ── KPI CARDS ────────────────────────────────────────────────────── */
+.kpi-card {
+  background: #fff;
+  border: 1px solid #e0e2e8;
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.03);
+}
+.kpi-label { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+.kpi-value {
+  font-size: 30px; font-weight: 700;
+  line-height: 1.15; letter-spacing: -1px;
+}
+.kpi-sub { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+.kv-black  { color: #1a1a1a; }
+.kv-green  { color: #1D9E75; }
+.kv-amber  { color: var(--O); }
+
+.prog-wrap { height: 6px; background: var(--BG); border: 1px solid var(--BO); border-radius: 6px; overflow: hidden; margin: 6px 0 0; }
+.prog-fill { height: 100%; border-radius: 6px; transition: width .4s; }
+
+/* ── PANEL COLAPSABLE (genérico: filtros / actualizar base) ─────────── */
+.panel {
+  background: #fff;
+  border: 1px solid #e0e2e8;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; user-select: none;
+  border-bottom: 1px solid transparent;
+  transition: background .1s;
+}
+.panel-header:hover { background: #fafaf8; }
+.panel-header.open { border-bottom-color: #e0e2e8; background: #fafaf8; }
+.panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #666; }
+.panel-badge {
+  font-size: 10px; font-weight: 600;
+  background: var(--R); color: #fff;
+  padding: 2px 8px; border-radius: 20px;
+  font-family: 'SF Mono', monospace;
+}
+.panel-hint { font-size: 11px; color: #9ca3af; margin-left: auto; }
+.panel-chevron { color: #ccc; font-size: 11px; transition: transform .2s; }
+.panel-header.open .panel-chevron { transform: rotate(180deg); }
+.panel-body { display: none; padding: 14px; }
+.panel-body.open { display: block; }
+.panel-actions { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; flex-wrap:wrap; }
+.panel-actions span { font-size: 11px; color: #9ca3af; margin-left: auto; }
+.btn-filt {
+  border: 1px solid #ccc; background: #fff;
+  border-radius: 5px; padding: 4px 10px;
+  font-size: 11px; font-weight: 600; color: #555;
+  transition: all .12s;
+}
+.btn-filt:hover { background: #f4f5f7; border-color: #9ca3af; }
+.btn-filt.active-all { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+.tema-checkboxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.tema-checkbox-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #e8e8e4; border-radius: 5px;
+  cursor: pointer; transition: background .1s, border-color .1s; user-select: none;
+}
+.tema-checkbox-item:hover { background: #fafaf8; border-color: #ccc; }
+.tema-checkbox-item.checked { background: #f7f7f4; }
+.tema-checkbox-item input[type="checkbox"] { width: 14px; height: 14px; cursor: pointer; flex-shrink: 0; }
+.tema-checkbox-label { font-size: 12px; color: #333; line-height: 1.3; flex: 1; display:flex; align-items:center; gap:6px; }
+
+/* ── ACTUALIZAR BASE DE DATOS ────────────────────────────────────── */
+.update-grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+@media (max-width:900px){ .update-grid{ grid-template-columns:1fr; } }
+.update-block h4 { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#6b7280; margin-bottom:8px; }
+.update-block p.hint { font-size:11px; color:#9ca3af; margin-bottom:10px; line-height:1.5; }
+.file-drop {
+  border: 1.5px dashed #ccc; border-radius: 10px; padding: 18px;
+  text-align:center; color:#6b7280; font-size:12px; cursor:pointer;
+  transition: border-color .12s, background .12s;
+}
+.file-drop:hover, .file-drop.drag { border-color:#1a1a1a; background:#fafaf8; }
+.file-drop input[type=file]{ display:none; }
+.form-grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-field label { font-size:10.5px; color:#6b7280; text-transform:uppercase; letter-spacing:.04em; display:block; margin-bottom:3px; }
+.form-field input, .form-field select, .form-field textarea {
+  width:100%; border:1px solid var(--BO); border-radius:8px; padding:8px 10px; font-size:13px; font-family:inherit; outline:none;
+}
+.form-field textarea { resize:vertical; min-height:60px; }
+.form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color:var(--B); }
+.btn-primary {
+  background:var(--R); color:#fff; border:none; border-radius:8px; padding:9px 18px; font-size:13px; font-weight:600;
+}
+.btn-primary:hover { background:#a00000; }
+.btn-secondary {
+  background:#fff; color:var(--N); border:1px solid var(--BO); border-radius:8px; padding:9px 16px; font-size:13px; font-weight:600;
+}
+.btn-secondary:hover { background:var(--BG); }
+.update-status { font-size:11.5px; margin-top:8px; min-height:16px; }
+.update-status.ok { color:#1D9E75; }
+.update-status.error { color:#C00000; }
+.divider-row { display:flex; align-items:center; gap:10px; margin:16px 0; color:#ccc; font-size:11px; }
+.divider-row::before, .divider-row::after { content:''; flex:1; height:1px; background:#e8e8e4; }
+.status-dot { width:8px; height:8px; border-radius:50%; background:#ccc; flex-shrink:0; transition:background .3s; display:inline-block; }
+.status-dot.ok { background:#1D9E75; }
+.status-dot.error { background:#C00000; }
+.status-dot.loading { background:#EF9F27; animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── SEARCH & FILTER BAR ──────────────────────────────────────────── */
+.filter-bar {
+  background: #fff;
+  border: 1px solid #e0e2e8;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.filter-bar label { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; }
+.search-input {
+  border: 1px solid var(--BO); border-radius: 8px;
+  padding: 8px 12px; font-size: 13px;
+  width: 240px; outline: none; transition: border-color .15s;
+}
+.search-input:focus { border-color: var(--B); }
+.filter-select, .filter-date {
+  border: 1px solid var(--BO); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px;
+  background: #fff; outline: none; cursor: pointer;
+  font-family: inherit;
+}
+.filter-date { cursor: text; width: 130px; }
+.filter-sep { flex: 1; }
+#filter-count { font-size: 11px; color: #9ca3af; font-family: 'SF Mono', monospace; }
+.btn-clear {
+  border: 1px solid #e0e2e8; background: #fff;
+  border-radius: 5px; padding: 5px 12px;
+  font-size: 11px; color: #666;
+  display: flex; align-items: center; gap: 4px;
+}
+.btn-clear:hover { background: #f4f5f7; }
+
+.view-btns { display: flex; gap: 6px; }
+.view-btn {
+  border: 1px solid #ccc; background: #fff;
+  border-radius: 5px; padding: 5px 12px;
+  font-size: 11px; font-weight: 600; color: #666;
+  transition: all .12s;
+}
+.view-btn.active { background: var(--N); color: #fff; border-color: var(--N); }
+
+/* ── VISTA TEMAS ──────────────────────────────────────────────────── */
+#view-temas { display: block; }
+#view-conductores { display: none; }
+
+.tema-card { background: #fff; border: 1px solid #e0e2e8; border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+.tema-card.hidden { display: none; }
+
+.tema-head {
+  padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer; user-select: none; transition: background .1s;
+}
+.tema-head:hover { background: #fafaf8; }
+.tema-idx { font-size: 11px; font-weight: 700; color: #bbb; font-family: 'SF Mono', monospace; min-width: 22px; }
+.tema-title-wrap { flex: 1; }
+.tema-title-wrap h3 { font-size: 13px; font-weight: 600; color: #1a1a1a; line-height: 1.3; display:flex; align-items:center; gap:8px; }
+.tema-title-wrap small { font-size: 11px; color: #9ca3af; }
+.tema-chevron { color:#ccc; transition: transform .2s; }
+.tema-card.open .tema-chevron { transform: rotate(180deg); }
+.tema-card.open .tema-head { background: #fafaf8; border-bottom: 1px solid #e0e2e8; }
+
+.tema-metrics {
+  display: flex; gap: 16px; align-items: center;
+  padding: 8px 16px 10px 50px;
+  border-bottom: 1px solid #f0f0ec; background: #fafaf8;
+  flex-wrap: wrap;
+}
+.cm-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 88px; }
+.cm-label { font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+.cm-value { font-size: 18px; font-weight: 700; line-height: 1; }
+.cm-bar { width: 100%; height: 3px; background: #e8e8e4; border-radius: 2px; overflow: hidden; margin-top: 3px; display:flex; }
+.cm-bar-fill { height: 100%; }
+.cm-sep { width: 1px; height: 36px; background: #e8e8e4; }
+
+.tema-body { display: none; }
+.tema-card.open .tema-body { display: block; }
+
+/* filas de acta (usadas en ambas vistas) */
+.acta-row {
+  padding: 8px 16px 8px 50px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; border-top: 1px solid #f0f0ec;
+  border-left: 3px solid transparent;
+  cursor: pointer; transition: background .1s;
+}
+.acta-row:hover { background: #fafaf8; }
+.acta-row .ar-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.acta-row .ar-date { font-family: 'SF Mono', monospace; font-size: 11px; color: #6b7280; min-width: 68px; }
+.acta-row .ar-name { font-weight: 600; color: #1a1a1a; min-width: 150px; }
+.acta-row .ar-tema { flex: 1; color: #555; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.acta-row .ar-chevron { color: #ccc; font-size: 10px; transition: transform .2s; flex-shrink:0; }
+.acta-row.open .ar-chevron { transform: rotate(90deg); color:var(--R); }
+.acta-row.open { border-left-color: var(--R); }
+
+.acta-detail { display: none; padding: 4px 16px 16px 50px; border-top: 1px solid #f0f0ec; background:#fdfdfc; }
+.acta-detail.open { display: block; }
+.acta-detail h4 { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #9ca3af; margin: 12px 0 5px; font-weight: 700; }
+.acta-detail .tema-full { font-size: 12.5px; color: #1a1a1a; white-space: pre-line; }
+.acta-detail .desarrollo {
+  white-space: pre-line; font-size: 12.3px; line-height: 1.6; color: #333;
+  background: #fff; border: 1px solid #ececE6; border-radius: 6px; padding: 10px 12px;
+}
+.meta-row { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 12px; }
+.meta-item { font-size: 11px; color: #6b7280; }
+.meta-item b { color: #333; font-weight: 600; }
+.firma-code {
+  font-family: 'SF Mono', monospace; font-size: 10.5px; color: #999;
+  background: #f4f5f7; border: 1px solid #ececE6; padding: 2px 7px; border-radius: 4px;
+}
+
+/* CHIPS por categoría (paleta extendida) */
+.chip { font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; border: 1px solid; display:inline-flex; align-items:center; gap:5px; }
+.chip .dot { width:6px; height:6px; border-radius:50%; }
+.chip b.val-icon { font-size:11px; margin-left:1px; }
+.val-icon-g  { color:#1D9E75; }
+.val-icon-a  { color:#b45309; }
+.val-icon-r  { color:#C00000; }
+.val-icon-gy { color:#94a3b8; }
+.chip-a  { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+.chip-o  { background:#fff7ed; color:#c2410c; border-color:#fed7aa; }
+.chip-r  { background:#fef2f2; color:#C00000; border-color:#fecaca; }
+.chip-cr { background:#fff1f2; color:#9f1239; border-color:#fecdd3; }
+.chip-b  { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+.chip-t  { background:#f0fdfa; color:#0f766e; border-color:#99f6e4; }
+.chip-p  { background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe; }
+.chip-pk { background:#fdf2f8; color:#be185d; border-color:#fbcfe8; }
+.chip-gy { background:#f8fafc; color:#475569; border-color:#e2e8f0; }
+.chip-g  { background:#f0fdf4; color:#167a5d; border-color:#bbf7d0; }
+
+.d-a  { background:#EF9F27; } .d-o  { background:#ea580c; } .d-r  { background:#C00000; }
+.d-cr { background:#be123c; } .d-b  { background:#2563eb; } .d-t  { background:#0d9488; }
+.d-p  { background:#7c3aed; } .d-pk { background:#db2777; } .d-gy { background:#64748b; }
+.d-g  { background:#1D9E75; }
+
+/* valoración: badge independiente usado en filtros/leyenda */
+.val-badge { font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:20px; border:1px solid; display:inline-flex; align-items:center; gap:4px; }
+.val-g  { background:#f0fdf4; color:#167a5d; border-color:#bbf7d0; }
+.val-a  { background:#fffbeb; color:#b45309; border-color:#fde68a; }
+.val-r  { background:#fef2f2; color:#C00000; border-color:#fecaca; }
+.val-gy { background:#f8fafc; color:#64748b; border-color:#e2e8f0; }
+
+/* ── VISTA CONDUCTORES ────────────────────────────────────────────── */
+.cond-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; }
+.cond-card { background: #fff; border: 1px solid #e0e2e8; border-radius: 10px; overflow: hidden; }
+.cond-card.hidden { display: none; }
+.cond-head {
+  padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid #f0f0ec; background: #fafaf8;
+}
+.cond-avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: #1a1a1a; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0; letter-spacing: 0.3px;
+}
+.cond-name { font-size: 12.5px; font-weight: 700; color: #1a1a1a; line-height: 1.3; }
+.cond-chips { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.cond-body { padding: 4px 0; }
+
+.chip-toggle {
+  font-size: 11px; font-weight: 600; padding: 5px 11px; border-radius: 20px;
+  border: 1px solid #ccc; background: #fff; color: #666; cursor: pointer;
+  transition: all .12s; white-space: nowrap;
+}
+.chip-toggle:hover { border-color: #999; }
+.chip-toggle.active { background: var(--N); color: #fff; border-color: var(--N); }
+.chart-bar-seg { cursor: pointer; transition: opacity .1s; }
+.chart-bar-seg:hover { opacity: .75; }
+.chart-axis-text { font-size: 10px; fill: #999; font-family: Calibri,'Segoe UI',sans-serif; }
+.chart-total-text { font-size: 10.5px; fill: #333; font-weight: 700; font-family: Calibri,'Segoe UI',sans-serif; }
+.chart-legend-item { display:flex; align-items:center; gap:5px; font-size:11px; color:#555; }
+.chart-legend-dot { width:9px; height:9px; border-radius:2px; flex-shrink:0; }
+
+/* ── EMPTY ────────────────────────────────────────────────────────── */
+.empty-state { text-align: center; padding: 60px 20px; color: #9ca3af; display: none; }
+
+/* ── FOOTNOTE ─────────────────────────────────────────────────────── */
+.footnote {
+  margin-top: 20px; padding: 14px 16px;
+  background:#fff; border:1px solid #e0e2e8; border-radius:10px;
+  font-size: 11px; color: #999; line-height: 1.7;
+}
+.footnote b { color:#666; }
+
+@media (max-width: 760px) {
+  .topbar, .page-header, .user-bar, .main-wrap { padding-left: 14px; padding-right: 14px; }
+  .cond-grid { grid-template-columns: 1fr; }
+  .acta-row { flex-wrap: wrap; }
+  .acta-row .ar-tema { white-space: normal; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="logo-pill">GRIFFOULIERE</span>
+  <!-- [CAMBIO 10/12/2026] Antes: "Actas de Reunión — Seguimiento de Conductores" -->
+  <span class="topbar-title">Meeting Manager — Seguimiento de Conductores</span>
+  <div class="topbar-actions">
+    <button class="btn-outline" onclick="scrollToUpdatePanel()">↺ Actualizar base</button>
+  </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <!-- [CAMBIO 10/12/2026] Antes: "Seguimiento de Charlas con Conductores" -->
+  <h1>Meeting Manager</h1>
+  <div class="page-meta">
+    <span id="meta-total">— actas</span>
+    <span>·</span>
+    <span id="meta-conductores">— conductores</span>
+    <span>·</span>
+    <span>Período: <strong id="meta-periodo">—</strong></span>
+  </div>
+  <div class="data-banner" id="dataBanner">
+    <span id="dataBannerText"></span>
+    <button onclick="restoreOriginal()">Restaurar datos originales</button>
+  </div>
+</div>
+
+<!-- USER/VIEW BAR -->
+<div class="user-bar">
+  <button class="user-tab active" onclick="setView('temas',this)">Por Tema</button>
+  <button class="user-tab" onclick="setView('conductores',this)">Por Conductor</button>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <!-- ACTUALIZAR BASE DE DATOS -->
+  <div class="panel" id="updatePanel">
+    <div class="panel-header" id="updateToggle" onclick="togglePanel('update')">
+      <span class="panel-title">↺ Actualizar base de datos</span>
+      <span class="panel-hint">Importá un Excel nuevo de MoreApp, agregá una charla puntual, o descargá una copia actualizada</span>
+      <span class="panel-chevron">▾</span>
+    </div>
+    <div class="panel-body" id="updateBody">
+      <div class="update-block" style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid #f0f0ec;">
+        <h4>① Conectar Google Sheet en tiempo real (recomendado)</h4>
+        <p class="hint">Pegá la URL de tu Google Apps Script (Web App) conectado a la hoja que alimenta MoreApp. Una vez conectado, el dashboard se refresca solo cada 60 segundos con las reuniones nuevas — sin que tengas que tocar nada. <b>Reemplaza la base actual en cada actualización.</b> ¿No lo tenés armado todavía? Pedime la guía paso a paso.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="sheetUrl" class="search-input" style="flex:1; min-width:300px; font-family:'SF Mono',monospace; font-size:11.5px;" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+          <button class="btn-primary" onclick="connectSheet(document.getElementById('sheetUrl').value.trim())">Conectar</button>
+          <button class="btn-secondary" id="btnDisconnectSheet" onclick="disconnectSheet()" style="display:none">Desconectar</button>
+          <span class="status-dot" id="sheetStatusDot"></span>
+          <span id="sheetStatusText" style="font-size:11.5px;color:#6b7280; flex-basis:100%; line-height:1.6;">Sin conectar</span>
+        </div>
+      </div>
+      <div class="update-grid">
+        <div class="update-block">
+          <h4>② Importar Excel de MoreApp (manual)</h4>
+          <p class="hint">Subí una exportación nueva (mismas columnas: Fecha, textArea, Detalle de Temas/Acciones, DESARROLLO, Firmas Participantes). <b>Reemplaza toda la base actual</b> — usalo si todavía no tenés la conexión en tiempo real armada.</p>
+          <label class="file-drop" id="fileDrop">
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+            <span id="fileDropText">📄 Hacé clic o arrastrá el archivo .xlsx acá</span>
+          </label>
+          <div class="update-status" id="importStatus"></div>
+        </div>
+        <div class="update-block">
+          <h4>③ Agregar una charla puntual</h4>
+          <p class="hint">Para sumar una reunión sin tener que re-exportar todo el Excel. <b>Ojo:</b> si tenés una Google Sheet conectada, este agregado se pierde en el próximo refresco automático (agregalo directo en la planilla).</p>
+          <div class="form-grid">
+            <div class="form-field"><label>Fecha</label><input type="date" id="formFecha"></div>
+            <div class="form-field"><label>Conductor</label><input type="text" id="formConductor" list="condList" placeholder="Nombre y apellido"></div>
+            <datalist id="condList"></datalist>
+            <div class="form-field full"><label>Tema</label><input type="text" id="formTema" placeholder="Ej: Feedback Plan de Viaje"></div>
+            <div class="form-field full"><label>Desarrollo</label><textarea id="formDesarrollo" placeholder="Detalle de lo conversado..."></textarea></div>
+            <div class="form-field"><label>Cód. firma (opcional)</label><input type="text" id="formFirma" placeholder="uuid interno de MoreApp"></div>
+          </div>
+          <button class="btn-primary" onclick="addManualActa()">+ Agregar acta</button>
+          <div class="update-status" id="manualStatus"></div>
+        </div>
+      </div>
+      <div class="divider-row">otras acciones</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button class="btn-secondary" onclick="exportCurrentXlsx()">⬇ Descargar base actual (.xlsx)</button>
+        <button class="btn-secondary" onclick="restoreOriginal()">↩ Restaurar datos originales</button>
+        <span style="font-size:11px;color:#9ca3af">Los cambios se guardan en este navegador (localStorage) — no se comparten entre computadoras. Para eso, descargá el Excel y volvé a subirlo donde lo necesites.</span>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTRO DE TEMAS -->
+  <div class="panel" id="kpi-filter-panel">
+    <div class="panel-header" id="kpi-filter-toggle" onclick="togglePanel('kpi')">
+      <span class="panel-title">▽ Filtro de temas</span>
+      <span class="panel-badge" id="kpi-filter-badge">9 / 9</span>
+      <span class="panel-hint">Los indicadores y las vistas se recalculan según la selección</span>
+      <span class="panel-chevron">▾</span>
+    </div>
+    <div class="panel-body" id="kpi-filter-body">
+      <div class="panel-actions">
+        <button class="btn-filt active-all" id="btn-sel-all" onclick="selAllTemas(true)">Seleccionar todos</button>
+        <button class="btn-filt" onclick="selAllTemas(false)">Deseleccionar todos</button>
+        <span id="kpi-filter-sel-count"></span>
+      </div>
+      <div class="tema-checkboxes" id="tema-checkboxes"></div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+    <div class="kpi-card" style="border-top:3px solid #1a1a1a">
+      <div class="kpi-label">Actas Registradas</div>
+      <div class="kpi-value kv-black" id="kpi-total-actas">—</div>
+      <div class="kpi-sub" id="kpi-sub-actas">en el período seleccionado</div>
+    </div>
+    <div class="kpi-card" style="border-top:3px solid #1D9E75">
+      <div class="kpi-label">Positivo / Aceptable vs A Mejorar</div>
+      <div class="kpi-value" id="kpi-val-ratio" style="font-size:20px">—</div>
+      <div class="kpi-sub" id="kpi-sub-val">—</div>
+      <div class="prog-wrap" style="display:flex"><div id="prog-val-g" style="height:3px;background:#1D9E75"></div><div id="prog-val-a" style="height:3px;background:#EF9F27"></div><div id="prog-val-r" style="height:3px;background:#C00000"></div><div id="prog-val-gy" style="height:3px;background:#cbd5e1"></div></div>
+    </div>
+    <div class="kpi-card" style="border-top:3px solid #EF9F27">
+      <div class="kpi-label">Tema Más Frecuente</div>
+      <div class="kpi-value kv-amber" id="kpi-top-tema" style="font-size:20px">—</div>
+      <div class="kpi-sub" id="kpi-sub-tema">—</div>
+      <div class="prog-wrap"><div class="prog-fill" id="prog-tema" style="background:#EF9F27;width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- GRÁFICO MENSUAL -->
+  <div class="tema-card" id="chartCard" style="margin-bottom:16px;">
+    <div style="padding:14px 16px; border-bottom:1px solid #f0f0ec; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:200px;">
+        <h3 style="font-size:13px; font-weight:600; color:#1a1a1a;">Reuniones por mes, por conductor</h3>
+        <small style="font-size:11px; color:#9ca3af;">Usa los mismos filtros de tema / conductor / fecha / valoración de arriba, más el toggle de refuerzo de acá abajo.</small>
+      </div>
+      <div class="chips" style="display:flex; gap:6px;">
+        <span class="chip-toggle active" data-refuerzo="" onclick="setChartRefuerzo('', this)">Todas</span>
+        <span class="chip-toggle" data-refuerzo="positivo" onclick="setChartRefuerzo('positivo', this)">✓ Refuerzo positivo</span>
+        <span class="chip-toggle" data-refuerzo="negativo" onclick="setChartRefuerzo('negativo', this)">△ Refuerzo negativo</span>
+      </div>
+    </div>
+    <div id="chartWrap" style="padding:16px; overflow-x:auto;"></div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <label>Filtros</label>
+    <input type="text" class="search-input" id="search-input" placeholder="Buscar tema, desarrollo o conductor...">
+    <select class="filter-select" id="filter-conductor" onchange="applyFilters()">
+      <option value="">Todos los conductores</option>
+    </select>
+    <select class="filter-select" id="filter-valoracion" onchange="applyFilters()">
+      <option value="">Toda valoración</option>
+      <option value="positivo">✓ Positivo (Óptimo / Destacable)</option>
+      <option value="aceptable">● Aceptable</option>
+      <option value="mejorar">△ A mejorar / Debe mejorar</option>
+      <option value="critico">✕ Crítico / No aceptable</option>
+      <option value="informativo">· Informativo</option>
+    </select>
+    <input type="date" class="filter-date" id="filter-desde" onchange="applyFilters()">
+    <span style="color:#ccc">→</span>
+    <input type="date" class="filter-date" id="filter-hasta" onchange="applyFilters()">
+    <div class="filter-sep"></div>
+    <span id="filter-count"></span>
+    <button class="btn-clear" onclick="clearFilters()">✕ Limpiar</button>
+    <div class="view-btns">
+      <button class="view-btn active" id="vb-temas" onclick="setView('temas',null)">Temas</button>
+      <button class="view-btn" id="vb-conductores" onclick="setView('conductores',null)">Conductores</button>
+    </div>
+  </div>
+
+  <!-- VIEWS -->
+  <div id="view-temas"></div>
+  <div id="view-conductores" style="display:none"></div>
+  <div class="empty-state" id="empty-state">No se encontraron resultados con estos filtros.</div>
+
+  <div class="footnote">
+    <b>Notas del armado de esta base:</b> se identificaron 23 conductores distintos a partir de 76 actas originales (se excluyó 1 acta de resumen operativo general sin conductor específico, y se excluyeron de la nómina a Federico Toso, Lorenzo Santillán y Pablo Valdez por ser quienes dan las charlas, no conductores evaluados). Los nombres con variantes de tipeo, orden invertido o acentos fueron unificados automáticamente — la misma lógica se aplica a cualquier Excel nuevo o Google Sheet que conectes.
+    <br><br>
+    <b>Criterio de Plan de Viaje:</b> a partir de los resultados de junio de 2026 (actas con fecha ≥ 01/06/2026) se aplica el criterio oficial: <b>&lt;65% No aceptable · 65–75% Debe mejorar · 75–90% Aceptable · &gt;90% Óptimo</b>. Las actas anteriores a esa fecha se armaron con un criterio menos formalizado, y se etiquetan con las categorías anteriores (Destacable / A mejorar / A mejorar crítico) para no mezclar ambas escalas. El filtro de "Valoración" agrupa ambas épocas por nivel (Positivo, Aceptable, A mejorar, Crítico) para que se puedan comparar.
+    <br><br>
+    <b>Valoración de otros temas:</b> para Alertas CCTV se calcula según si el texto indica que las alertas subieron o bajaron; para el resto (incidentes, sustancias, velocidad, jornada, checklist, etc.) es una clasificación heurística por palabras clave. No es perfecta — el texto completo de cada acta siempre queda visible para verificar el contexto real.
+    <br><br>
+    <b>Firmas:</b> el código en "Firmas Participantes" es un identificador interno de MoreApp (no es una imagen embebida), por lo que no es posible reconstruir el dibujo de la firma; se muestra el código como referencia.
+  </div>
+
+</div>
+
+<script id="data-json" type="application/json">
+{"actas": [{"id": 11, "fecha": "2025-03-04", "conductor": "Jose Luis Campos", "tema": "Feedback - Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "- Se revisan los datos del Control de Plan de viajes, dado el bajo porcentaje de planes de viaje ok durante\nel mes de Febrero. (58.3%)\n- Al analizar la información, se evidencia que el 80% de los PDV que no se cumplen, se debe a que se\nagregan detenciones no planificadas, y el 20% restante, se debe a modificación de las detenciones\nplanificadas.\n- Se conversa sobre la importancia de realizar un plan de viaje a consciencia, teniendo en cuenta los parámetros de jornada, descansos y horas conducidas.\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar.\n\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas", "firma_code": "8d68da81-a870-4578-b0e8-408de2e7478d", "facilitadores": ["Federico Toso", "Lorenzo Santillán", "Pablo Valdez"]}, {"id": 9, "fecha": "2025-07-03", "conductor": "Diego Figueres", "tema": "Feedback Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar"}, "desarrollo": "- Se revisa la información del control de plan de viaje, registrando en el mes de junio un porcentaje de 61.5%; mucho más bajo que los meses anteriores del año.\n- Al analizar la información, se evidencia que en el 66.7% de los PDV que no se cumplen, el motivo es que se realizan detenciones no programadas; el 33,3% restante corresponde a que se modifican los lugares de descanso planificados\n- Se revisa el PDV del 20/6 donde se modifica la planificación para usar la hora 11.\n\n-Se conversa sobre la importancia de realizar un plan de viaje a consciencia, teniendo en cuenta los parámetros de jornada, descansos y horas conducidas. Se le indica al conductor sobre la baja de porcentaje de cumplimiento con respecto a los meses anteriores. Indica que no hay un motivo específico, pero que intentará mejorar ese porcentaje en los meses siguientes.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas\nlas paradas que se vayan a realizar.\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "55e44698-a381-4edc-8dad-90ee17e65adc", "facilitadores": ["Lorenzo Santillán", "Federico Toso"]}, {"id": 16, "fecha": "2025-07-08", "conductor": "Jose Zalazar", "tema": "Feedback Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar"}, "desarrollo": "Se le muestra al conductor que durante el mes de Junio registró un 60% de PDV cumplidos, porcentaje considerablemente menor que lo que venía registrando en meses anteriores.\n\n-El 85.7% de los casos, corresponde a que hace detenciones no programadas. El 14.3% Restante, modifica\nlos lugares de detención.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas\nlas paradas que se vayan a realizar\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "e268b6a5-f6ba-4421-ab03-1d09f3f911f5", "facilitadores": ["Federico Toso", "Pablo Valdez"]}, {"id": 12, "fecha": "2025-08-05", "conductor": "Julio Orozco", "tema": "Feedback Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "- Se revisan los datos del Control de Plan de viajes, dado el bajo porcentaje de planes de viaje ok durante el mes de julio (37.9%)\n- Al analizar la información, se evidencia que el 61,1% de los PDV que no se cumplen, se debe a que se\nagregan detenciones no planificadas, y el 38,9% restante, se debe a modificación de las detenciones\nplanificadas.\n- Se revisa el PDV del 11/7, donde el conductor comenta que no cumple plan original y avanza a firmat, indicando que le quedaban horas de conducción.\n-Se conversa sobre la importancia de realizar un plan de viaje a consciencia, teniendo en cuenta los parámetros de jornada, descansos y horas conducidas.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar.\n\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "50af9f04-6fb1-4b4d-8348-7befac4b43d9", "facilitadores": ["Lorenzo Santillán", "Federico Toso", "Pablo Valdez"]}, {"id": 22, "fecha": "2025-08-05", "conductor": "Leandro Avila", "tema": "Observaciones en Control en Ruta- 30/7/2025", "categorias": ["Control en Ruta"], "valoraciones": {"Control en Ruta": "A mejorar"}, "desarrollo": "- Se le indica al conductor que en el control en ruta del 30/7, realizado con la cámara de la unidad, se evidencia distancia insuficiente con una unidad pesada.\n\n- El conductor indica que en ese momento se acerca para intentar una maniobra de sobrepaso.\n\n- Se conversa sobre la importancia de mantener una distancia prudente de circulación, para evitar un posible accidente en caso de frenada brusca.\n\n- Se capacita en Reglas de Oro y reglas para salvar vidas\n- Se repasan conceptos de manejo defensivo, haciendo hincapié en maniobras de sobrepaso y distancia de seguimiento correcta", "firma_code": "d897cd4e-47b5-4681-8b6d-314c6609787c", "facilitadores": ["Lorenzo Santillán", "Federico Toso"]}, {"id": 8, "fecha": "2025-08-06", "conductor": "Diego Pavoni", "tema": "Feedback Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "- Se revisan los datos del Control de Plan de viajes, dado el bajo porcentaje de planes de viaje ok durante el mes de julio (35%)\n- Al analizar la información, se evidencia que el 69,2% de los PDV que no se cumplen, se debe a que se agregan detenciones no planificadas, y el 31,8% restante, se debe a modificación de las detenciones planificadas.\n- Se revisa el PDV del 22/7, donde el conductor comenta que no puede cumplirlo debido a que se pasaba de la jornada de 14 hs.\n\n-Se conversa sobre la importancia de realizar un plan de viaje a consciencia, teniendo en cuenta los parámetros de jornada, descansos y horas conducidas.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar. \n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "1d80791c-4ffe-4b48-98cb-f63286d11f25", "facilitadores": ["Toso Federico", "Lorenzo Santillán"]}, {"id": 21, "fecha": "2025-08-06", "conductor": "Ruben Pelayes", "tema": "Observaciones en Control en Ruta - 30/07/2025", "categorias": ["Control en Ruta"], "valoraciones": {"Control en Ruta": "A mejorar"}, "desarrollo": "- En conversación telefónica con el conductor, se le indica que en el control en ruta del 30/7, se reporta circulación a velocidad excesiva en la zona de obras de la ruta 21.\n- El conductor indica que en ese momento no había gente trabajando, que de igual manera, el circuló a velocidad precautoria.\n- Se revisa el satelital, y se observa que la velocidad de circulación en la zona varía entre 30, 35, 50, 59, 15 km/h.\n- Se conversa con el conductor sobre la velocidad precautoria en zona de obras, a pesar de que no esté la gente trabajando.\n- Se capacita al conductor en Reglas de oro, reglas para salvar vidas, y excesos de velocidad.", "firma_code": "0ab885ac-030a-461c-a6f4-cdac667e6333", "facilitadores": ["Federico Toso"]}, {"id": 13, "fecha": "2025-08-07", "conductor": "Pedro Ledda", "tema": "Feedback Control de Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "- Se revisan los datos del Control de Plan de viajes, dado el bajo porcentaje de planes de viaje ok durante el mes de julio (52%), bajando porcentaje de cumplimiento con respecto a meses anteriores. \n\n- Al analizar la información, se evidencia que el 70% de los PDV que no se cumplen, se debe a que se agregan detenciones no planificadas, y el 30% restante, se debe a modificación de las detenciones planificadas.\n\n- Se revisa el PDV del 14/7, donde el conductor comenta que no puede cumplirlo debido a que no le dio la hora para llegar a La Cumbre, destino original de PDV.\n\n-Se conversa sobre la importancia de realizar un plan de viaje a consciencia, teniendo en cuenta los parámetros de jornada, descansos y horas conducidas, tiempos entre cada tramo.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar.\n\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "426175a4-a67c-42a9-b08b-bbf5bc261922", "facilitadores": ["Federico Toso", "Lorenzo Santillán"]}, {"id": 23, "fecha": "2025-08-13", "conductor": "Diego Flores", "tema": "Feedback Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar"}, "desarrollo": "Se le muestra al conductor que durante el mes de Julio registró un 60% de PDV cumplidos, porcentaje\nconsiderablemente menor que lo que venía registrando en meses anteriores.\n-El 58.3% de los casos, corresponde a que hace detenciones no programadas. En el 41.7% Restante, modifica los lugares de detención.\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "e732090a-a23f-495c-af16-1dde65156c51", "facilitadores": ["Federico Toso", "Lorenzo Santillán"]}, {"id": 15, "fecha": "2025-10-09", "conductor": "Leandro Avila", "tema": "Feedback Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "Se le muestra al conductor que durante el mes de octubre registró un 55% de PDV cumplidos.\n\n-El 33.3% de los casos, corresponde a que hace detenciones no programadas. El 66.7% Restante, modifica los lugares de detención.\n- Se conversa sobre la importancia de cumplir con las detenciones planificadas, y que una buena planificación mejora el desempeño del viaje.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar \n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "6c53802c-e1db-43fc-97fa-8528fc8cab61", "facilitadores": ["Lorenzo Santillán"]}, {"id": 14, "fecha": "2025-11-04", "conductor": "Pedro Ledda", "tema": "Feedback Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "Se le muestra al conductor que durante el mes de octubre registró un 29,41% de PDV cumplidos. Que si bien en Agosto había mejorado considerablemente el %. En los meses siguientes viene registrando cumplimientos más bajos.\n\n-El 58,3% de los casos, corresponde a que hace detenciones no programadas. \n-El 41,7% Restante, modifica los lugares de detención.\n\n-Se capacita al conductor en plan de viaje, haciendo hincapié en mejorar la planificación, detallando todas las paradas que se vayan a realizar\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "b881371f-56ba-4f84-b202-f61c8644b255", "facilitadores": ["Lorenzo Santillán", "Federico Toso"]}, {"id": 20, "fecha": "2025-12-09", "conductor": "Leandro Avila", "tema": "Observaciones en Control en Ruta - 25/11/2025", "categorias": ["Control en Ruta"], "valoraciones": {"Control en Ruta": "A mejorar"}, "desarrollo": "- Se le indica al conductor que en el control en ruta del 25/11 desde Monte Flores hasta Armina, se evidencia circulación con cortina semi corrida.\n\n- El conductor indica que le molestaba el resplandor.\n\n- Se le indica que está prohibido circular con la visión obstruída. Por lo que la cortina no se puede utilizar al conducir.\n\n- Se capacita en Reglas de oro y reglas para salvar vidas.", "firma_code": "2d270f7e-6e97-48ae-826c-697ab2568ff6", "facilitadores": ["Federico Toso", "Pablo Valdez"]}, {"id": 19, "fecha": "2025-12-11", "conductor": "Oscar Gorgon", "tema": "Observaciones en Control en Ruta - 26/11/2025", "categorias": ["Control en Ruta"], "valoraciones": {"Control en Ruta": "A mejorar"}, "desarrollo": "- Se le indica al conductor que en el control de ruta realizado el 26/11 tanto en seguimiento en Pueblo Esther, como en punto fijo en Pueblo Muñoz, se deteca circulación con cortina corrida.\n\n- El conductor indica que había sol, y buscaba protegerse.\n\n- Se le indica al conductor que está prohibido circular con las cortinas corridas, ya que obstruyen la visibildiad en los laterales de la unidad.\n\n- -Se capacita al conductor en Reglas de Oro, Reglas para salvar vidas\n- Se conversa sobre la normalización del riesgo. En este caso aplicado al perder panorama de visión lateral debido a la cortina, lo que puede generar una situación insegura.", "firma_code": "2875281a-f18a-432e-82ad-51897c53917a", "facilitadores": ["Federico Toso", "Pablo Valdez"]}, {"id": 10, "fecha": "2025-12-18", "conductor": "Gustavo Solis", "tema": "Exceso en Parámetros de Jornada - 16-12-2025- Usa la hora 11 por segunda vez.", "categorias": ["Jornada Laboral / Horas de Conduccion"], "valoraciones": {"Jornada Laboral / Horas de Conduccion": "A mejorar"}, "desarrollo": "- Se le muestra el exceso al conductor. en donde habiendo usado 10 horas 53 minutos el día 13/12, Registra 10 horas 18 minutos el día 16/12, llegando a la base desde la ES Dalvian.\n- El conductor indica que pensó que llegaba bien con el tiempo para llegar a la base.\n- Se revisa el plan de viaje, donde la planificación era hasta la ES Dalvian.\n- Se conversa con el conductor sobre la importancia de tener en cuenta las horas de conducción. En caso de que se pierda la cuenta de las horas, consultar para evitar excesos.\n- Se conversa también sobre mejorar la referencia de los tiempos de demora hasta la base.\n- Se le indica también que en caso de no estar seguro de llegar con las hora de manejo hasta la base, se debe preguntar de ante mano para que en caso de superar 15 minutos, se pueda pedir autorización a la compañía.\n- Se capacita al conductor en Parámetros de Jornada y Plan de Viaje.\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar vidas.", "firma_code": "723c2b3a-734c-4186-8ce0-64d976846462", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 0, "fecha": "2026-01-07", "conductor": "Ricardo Toledo", "tema": "Excesos en zonas de velocidad reducida 4/1 y 7/1", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "EXCESO EN ZONAS DE VELOCIDAD REDUCIDA 4/1 EN RN147 INGRESO CIRCULAR\n-Se le muestra el video del exceso al conductor.\n- El conductor indica que se le fue el camión acelerando en la subida para tomar el puente. Expresa que ese camión acelera rápido yendose muchas veces en velocidad.\n\nEXCESO EN ZONAS DE VELOCIDAD REDUCIDA 7/1 EN DESAGUADERO\n- Se le muestra el video del exceso al conductor\n- El conductor indica que perdió la referencia de la velocidad, interpretando que venía a menos de 40.\n\nSe le indica la importancia de mantener siempre consciencia de la velocidad a la que se circula, haciendo hincapié en las zonas donde hay cartelería de restricción.\n\nPICOS DE 81 KM/H\nPor otro lado se repasa con el conductor los picos de 81 km/h que registró durante 2025, analizando también las zonas donde se produjeron. Se determia que fue siempre en zonas de bajada.\n\nSe recomienda ajustar la velocidad crucero del camión 1 punto más abajo.\n\nSe capacita al conductor en zonas de velocidad reducida, reglas de oro, reglas para salvar vidas, haciendo hincapie en respetar los límites de velocidad.\n\nSe repasa también con el conductor la forma de confeccionar correctamente el checklist de cloudfleet para cumplir correctamente con el control diario de la unidad.", "firma_code": "22a1328a-8adc-41fe-9ca8-8c3b5dda4ef8", "facilitadores": ["Federico Toso", "Pablo Valdez"]}, {"id": 1, "fecha": "2026-01-08", "conductor": "Pablo Cannatella", "tema": "Auditoría de Descarga 30-12-2025 - Detección de consumo de bebida", "categorias": ["Auditoria de Descarga", "Consumo de Sustancias"], "valoraciones": {"Auditoria de Descarga": "A mejorar", "Consumo de Sustancias": "A mejorar (critico)"}, "desarrollo": "- Se le indica al conductor que realizando una auditoría de descarga digital con el sistema de cctv de la unidad 608ME, se detecta que durante la descarga del día 3-12-2025 en la ES GANP, se observa un consumo de bebida.\n\n- El conductor indica que hacía mucho calor, y que en el momento del consumo de bebida, las tapas estaban cerradas y no estaba bajando producto del camión al pozo.\n\n- Se le indica que la prohibición de consumo de bebidas es durante todo el proceso de desarga.\n\n- Se le explican los riesgos asociados al consumo de bebidas y alimentos durante la descarga.\n\n- Se capacita al conductor en Reglas de Oro, reglas para salvar vidas, y procedimiento de descarga.", "firma_code": "f23f088d-abfa-4b34-ac39-abacaa0d85e3", "facilitadores": ["Pablo Valdez", "Federico Toso"]}, {"id": 2, "fecha": "2026-01-13", "conductor": "Pedro Ledda", "tema": "Excesos en zonas de velocidad reducida del 2/1 y el 81", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "EXCESO EN ZONA DE VELOCIDAD REDUCIDA 2/1 RUFINO\n- Se le muestra al conductor el video de la cámara de la unidad.\n- El conductor indica que el reduce la velocidad, pero no revisa el tacógrafo para verificar a qué velocidad iba. Por su percepción interpretó que iba  a menos de 60.\n\nEXCESO EN ZONA DE VELOCIDAD REDUCIDA 8/1 ROTONDA SANTO ORTIZ\n- Se le muestra al conductor el video de la cámara de la unidad.\n- El conductor indica que no ve el cartel de la rotonda, y reduce la velocida a menos de 60, interpretandola como un retorno.\n\nSe conversa sobre la importancia de seguir la cartelería de la ruta y que la app Radar Droid es solo una herramienta de advertencia de algunas zonas, no de todas, por lo que el hecho de que la app no de aviso de una zona de restricción, no implica que no haya que bajar la velocidad ante la presencia de cartelería.\n\nSe conversa en general sobre cómo los conductores controlan las velocidades en zonas de restricción.\n\nSe capacita al conductor en zonas de velocidad reducida, haciendo hincapié en seguir la cartelería de cada zona, y adaptar la velocidad de circulación al entorno.\n\nSe capacita al conductor en Reglas de oro y 12 reglas para salvar vidas", "firma_code": "622c6bec-9645-431b-91af-283da28420ed", "facilitadores": ["Toso Federico", "Pablo Valdez"]}, {"id": 17, "fecha": "2026-01-13", "conductor": "Leandro Avila", "tema": "Observación en Control en Ruta 30-12-2025", "categorias": ["Control en Ruta"], "valoraciones": {"Control en Ruta": "A mejorar"}, "desarrollo": "- En control en ruta del día 30/12/2025 realizado en Ruta Provincial 16, 2126 Municipio de Pueblo Esther, Argentina; se evidencia la cortina a medio correr.\n- El conductor indica que era porque le molestaba el resplandor/sol\n- Se le explica que está prohibido circular con las cortinas corridas, debido a que se obstruye parte de la visión lateral.\n\n-Se capacita al conductor en Reglas de Oro, Reglas para salvar vidas\n- Se conversa sobre la normalización del riesgo. En este caso aplicado al perder panorama de visión lateral debido a la cortina.", "firma_code": "68d6fbd1-900e-4f3d-90bf-f687b6b4f52f", "facilitadores": ["Lorenzo Santillán", "Federico Toso"]}, {"id": 18, "fecha": "2026-01-17", "conductor": "Ariel Digregorio", "tema": "Observaciones en Control en Ruta 30-12-2025", "categorias": ["Control en Ruta"], "valoraciones": {"Control en Ruta": "A mejorar"}, "desarrollo": "- Se le indica al conductor que en el control en ruta del 30-12-2025 realizado con las cámaras de la unidad, se evidencia que al ejecutar una maniobra de sobrepaso, no deja distancia suficiente antes de abrirse al carril izquierdo.\n- El conductor indica que se acerca a la unidad de adelante, para poder finalizar la maniobra, y no circular de más sobre el carril izquierdo.\n- Se conversa sobre la importancia de mantener una distancia prudente antes de realizar una maniobra de ese tipo.\n- Se capacita en Reglas de Oro y reglas para salvar vidas\n- Se repasan conceptos de manejo defensivo, haciendo hincapié en maniobras de sobrepaso y distancia de seguimiento correcta.", "firma_code": "11d49078-4709-412c-81f6-ed957d070d2f", "facilitadores": ["Federico Toso"]}, {"id": 3, "fecha": "2026-01-19", "conductor": "Jorge Mercau", "tema": "Excesos en zonas de velocidad reducida", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "- Se le había enviado el video del exceso al conductor el día 7/1.\n- Se observa el video en conjunto con el conductor\n- El conductor expresa que no conocía la ruta. Al no conocer la ruta, no detecta a tiempo la cartelería de reducción de velocidad, enfocándose en la rotonda.\n- Se le explica que si bien la rotonda la pasa a menos de 40, la cartelería indica que se debe reducir la velocidad antes.\n- Se hace hincapié a que cuando no se conoce la ruta, se debe estar más pendiente del entorno.\n\nSe capacita al conductor en zonas de velocidad reducida, Reglas de Oro y Reglas para salvar vidas.", "firma_code": "3a752c01-ef0f-4eb0-96cb-d09d32a71f48", "facilitadores": ["Lorenzo Santilán", "Federico Toso"]}, {"id": 4, "fecha": "2026-01-19", "conductor": "Jorge Mercau", "tema": "Feedback Control Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Destacable"}, "desarrollo": "- Se le muestra el desempeño de plan de viaje de 2025. \n- Se observa un 80% de cumplimiento en promedio de todos los meses, con una baja al 66% en Septiembre, y posterior mejora en los meses siguientes.\n- Se capacita al conductor en Plan de Viaje, haciendo hincapie en planificar todas las paradas que se vayan a hacer. Y realizar las justificaciones en los comentarios.", "firma_code": "608c01af-90f0-4dc0-b4ee-2a2f34f24961", "facilitadores": ["Lorenzo Santillan", "Federico Toso"]}, {"id": 6, "fecha": "2026-01-21", "conductor": "Ruben Pelayes", "tema": "Feedback control plan de viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Destacable"}, "desarrollo": "Se le muestra al conductor el desempeño de plan de viaje de 2025\nSe observa un cumplimiento del 81,8% en promedio de todos los meses, con una baja en el mes de octubre del 56%, y una mejora en los meses posteriores\nSe lo capacita al conductor en Plan de viaje, indicándole que debe planificar todas las paradas que vaya a realizar, y realizar las justificaciones correspondientes en las observaciones de ser necesario.", "firma_code": "562d8e2b-83d6-469c-bacb-ddb164aeeb1a", "facilitadores": ["Santillan Lorenzo"]}, {"id": 5, "fecha": "2026-01-26", "conductor": "Diego Figueres", "tema": "Incidente Vehicular Menor - 24-01-2026 - Cattorini", "categorias": ["Incidentes y Maniobras Inseguras"], "valoraciones": {"Incidentes y Maniobras Inseguras": "A mejorar (critico)"}, "desarrollo": "- Se conversa con el conductor sobre el evento ocurrido luego de la descarga de gas oil en las intalaciones de Cattorini Mendoza.\n- El conductor indica que en general, es una zona donde hay poco espacio de circulación, debido a acopio de insumos de la planta. Expresa también que hay poca asistencia de parte del personal para realizar las maniobras.\n- Por otro lado, en este caso, estaba un camión descargando arena en el lugar, el cual reducía más aún el espacio de circulación. Este camión fue con el cual se produce el incidente.\n- El conductor expresa que en este caso, cuando fue a pasar por el costado del camión, iba revisando ambos lados de los espejos. Variando de izquierda a derecha. Y en una de esas revisiones del espejo, termina tocando con el lado izquierdo trasero del semi, el costado delantero izquierdo de la otra unidad, en el paragolpe y estribo.\n- El conductor expresa que en la zona previa a donde fue el incidente, habían botellas rotas en la zona de circulación de la unidad. Eso hizo que el conductor tenga que hacer un esfuerzo extra al habitual para evitar pisarlas y que se rompa una cubierta. Esto le generó un desgaste mayor que le llevó luego a perder la referencia en la maniobra posterior.\n- El conductor indica que para futuros eventos, es mejor no maniobrar hasta que las condiciones sean adecuadas, también expresa que fue 1 segundo en el que se confió.\n\nSe conversa con el conductor sobre la importancia de no normalizar los riesgos.\nSe conversa también sobre la Política de suspensión de trabajo, quese puede aplicar si las condiciones no son seguras para realizar una tarea.", "firma_code": "a3e4922b-df28-452c-b0f7-f7c88ff2156f", "facilitadores": ["Lorenzo Santillán", "Pablo Valdez", "Federico Toso"]}, {"id": 7, "fecha": "2026-01-27", "conductor": "Gustavo Solis", "tema": "Feedback control planes de viaje\nAlarma velocidad reducida en RN 188 acceso a Banderalo", "categorias": ["Exceso de Velocidad", "Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Plan de Viaje": "A mejorar", "Alertas CCTV / ADAS": "Informativo"}, "desarrollo": "Se le muestra al conductor el desempeño de plan de viaje del año 2025.\nSe observa un cumplimiento del 71% en promedio de todos los meses del año 2025\nSe capacita al conductor en plan de viaje, haciendo hincapié en planificar todas las detenciones que se realicen, y realizar las justificaciones correspondientes en las observaciones.\n\nSe observa el vídeo con el conductor del exceso de velocidad reducida\nEl chófer indica que si bien detecta la cartelería, interpreta que hay solo camino de tierra y al no haber circulación de vehículos, no percibe el riesgo.\nSe le remarca la importancia de respetar toda la cartelería de ruta, no obstante, se le explicó que el uso del Radar droid es solo una herramienta, lo cual tiene que respetar la cartelería de velocidad en la ruta.\nSe capacita en Reglas de Oro.\nSe capacita en Reglas para salvar vidas.\nSe capacita en zonas de velocidad reducida.", "firma_code": "2b4eae8e-fa3e-4656-8811-7045f7dc8d17", "facilitadores": ["Santillan Lorenzo"]}, {"id": 24, "fecha": "2026-02-06", "conductor": "Jorge Mercau", "tema": "Control Diario de la unidad - Check List Tractor/Semi CLoudfleet - Plan de viaje - Evento con el cajón de válvulas", "categorias": ["Plan de Viaje", "Checklist / Control Diario de Unidad"], "valoraciones": {"Plan de Viaje": "Informativo", "Checklist / Control Diario de Unidad": "A mejorar"}, "desarrollo": "- Se le comenta al conductor que es obligatorio cargar el check list diario de la unidad cada día antes de arrancar, tanto el del semi como el del tractor.\n- Se le consulta motivo por el que no cargó el check list el día 5/2.\n- Se le explica el riesgo de tener un incidente, y no tener los registros adecuados.\n- El conductor indica que a veces el celular anda lento y cuesta cargar las aplicaciones, o hay poca conectividad\n- Se le explica que es obligatorio cargar el check list del tractor y del semi, antes de iniciar el viaje. Al igual que el plan de viaje.\n- Se evidencia que el 4/2, se reportó problema con los amortiguadores del cajón. (Estaba reportado en comentarios generales del check list, en lugar de novedades particulares).\n\n- Se capacita al conductor, en Control diario, y confección de check list tractor/Semi en cloudfleet.\n- Ante haber detectado que se cargó mal un destino en un plan de viaje (6/2 destino cargado Bonannata oscar, en lugar de bonnano), se capacita al conductor en Plan de viaje, haciendo hincapié en verificar los destinos colocados, y en una correcta justificación del Plan de viaje, incentivando a que el Plan de Viaje debe cumplirse siempre.\n- Se refuerzan reglas de oro y reglas para salvar vidas.", "firma_code": "29361bfc-9072-4448-b05e-517b8c48c686", "facilitadores": ["Federico Toso"]}, {"id": 25, "fecha": "2026-02-12", "conductor": "Leandro Avila", "tema": "Check List Cloudfleet", "categorias": ["Checklist / Control Diario de Unidad"], "valoraciones": {"Checklist / Control Diario de Unidad": "A mejorar"}, "desarrollo": "- Se detectó que el día 10/02/2026 no había registro de los check list de la unidad 608MQ en cloudfleet.\n- El conductor expresa que no pudo realizarlo debido a que la app le rechaza el kilometraje actual.\n- Se le explica que en esos casos, de aviso antes de salir, para poder corregir la falla de la app, y registrar el check list correctamente.\n- Se refuerza con el conductor la confección de check list, explicándole paso a paso el llenado correcto.", "firma_code": "221f4597-58b1-41d1-8851-473aaaf74bbe", "facilitadores": ["Pablo Valdez", "Federico Toso"]}, {"id": 26, "fecha": "2026-02-26", "conductor": "Martin Romano", "tema": "Pico de exceso de velocidad el día 21/02/2026", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "Se realiza reunión con conductor para informar y revisar pico de velocidad de 81km/h, en la zona de Autopista Cordoba-Rosario, Santa Fe.\nSe capacita en Reglas para salvar vidas\nSe capacita en Reglas de Oro\nSe capacita en límites de velocidad y zonas de velocidad reducida.", "firma_code": "6e489d52-2b36-467e-a293-6a082771e12d", "facilitadores": ["Santillan Lorenzo"]}, {"id": 27, "fecha": "2026-03-02", "conductor": "Julio Orozco", "tema": "Planificación de Viajes y lugares de detención.\nHojas de rutas, ingresos y egresos de las EESS.\nVelocidades Máximas y excesos.", "categorias": ["Exceso de Velocidad", "Plan de Viaje"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Plan de Viaje": "Informativo"}, "desarrollo": "Se dialoga con el conductor como es la planificación suya y los lugares de detención, sobre todo cuando sale de la base y vuelve. Expone que es para que le pasen los bolsos y comida; se le solicita que se realice en la base.\nAl estar sin camión fijo y rotar en distintos camiones, los picos de velocidad superior a 80 Km/h, se registran. Se le pide maxima antención para evitarlos.\nConsultar periodicamente las Hojas de Rutas y en caso de detectar algún error que redacte el conductor Proactivas.", "firma_code": "7a340891-3bda-4410-a604-e705e0cf62d2", "facilitadores": ["Lorenzo Santillán", "Federico Toso", "Pablo Valdéz"]}, {"id": 28, "fecha": "2026-03-05", "conductor": "Martin Romano", "tema": "Feedback Plan de viaje 01/03/2026", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Informativo"}, "desarrollo": "Se revisa el plan de viaje. Se le indica al conductor que no especifica correctamente los motivos por los cuales no cumple el plan. \nEl conductor expresa que freno antes de Rufino porque tenía el parabrisas lleno de bichos y no veía bien, por lo que frena en Laboulaye en lugar de Rufino para limpiar el parabrisas. \nSe le explica que esos cambios los debe detallar en el comentario del plan, ya que no está cumpliendo el plan.\n\nSe capacita al conductor en Plan de Viaje,  Reglas de oro y 12 Reglas para salvar vidas.", "firma_code": "7478ce29-7b28-4195-8616-326d42cf090a", "facilitadores": ["Valdez Pablo", "Santillan Lorenzo", "Toso Federico"]}, {"id": 29, "fecha": "2026-03-09", "conductor": "Jorge Mercau", "tema": "Exceso de velocidad de 83km en Ruta Nacional 7, Rio Cuarto, Córdoba.", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "Se le comunica al chófer el exceso que tuvo el día 2/03/26, en la provincia de Córdoba. El chófer indica que no es su camión habitual, era la primera vez que lo conducía.\nSe remarca la importancia de no superar los límites de velocidad y utilizar los elementos como limitador de velocidad.\nSe reafirman las Reglas para salvar vidas y Reglas de Oro.", "firma_code": "4cb71b1d-7a4b-48e5-ad7c-03d47181d651", "facilitadores": ["Lorenzo Santillan", "Pablo Valdez"]}, {"id": 30, "fecha": "2026-03-13", "conductor": "Ricardo Toledo", "tema": "Gestión de Control diario de la unidad - Feedback Plan de viaje - Exceso de jornada de 14 horas el día 10/03/2026", "categorias": ["Plan de Viaje", "Jornada Laboral / Horas de Conduccion", "Checklist / Control Diario de Unidad"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)", "Jornada Laboral / Horas de Conduccion": "A mejorar", "Checklist / Control Diario de Unidad": "A mejorar"}, "desarrollo": "GESTION DE CONTROL DIARIO\n- Se detectó que en varias oportunidades, no se registraron los check list de la unidad antes de salir de viaje, y figuran con horarios tardíos. En otras ocasiones se detectó que no habían sido enviados, y los envió posterioremente, luego de ser avisado.\n- Se le muestran los controles al conductor\n- El conductor indica que las veces que no lo cargó fue por problemas con el teléfono.\n- Se le explica que cuando falle el teléfono que de aviso por el grupo de whats app, antes de salir, para dejar sentado que conoce y aplica el proceso correcto.\n- Se refuerza también la necesidad de hacer el control tanto del tractor como del semi.\n\n- FEEDBACK PLAN DE VIAJE\n- Se detectó que en el último mes, el conductor registra un % muy bajo de cumplimiento de planes de viaje (41%), siendo el conductor que peor registro de cumplimiento tiene durante ese periódo.\n- Se repasa la metodología con la que el conductor planifica, revisando los criterios.\n- Se le explica la necesidad de mejorar la planificación de los viajes, y cumplir dicha planificación; agregando todos los lugares dodne se va a realizar una detención, gestionando correctamente los casos en los que no se cumple; debiendo modificar el plan habitual, en caso que se detecte que no se pueda cumplir (ejemplo: planificar tramos mas cortos).\n\n- EXCESO DE JORNADA DE 14 HS\n- El día 10/03 se detectó una jornada de 14 horas 26 minutos.\n- Se le muestra el exceso al conductor.\n- Revisando el viaje en detalle, se evidencia que el conductor consideró como inicio de jornada la salida de buena esperanza, cuando en realidad la jornada inicia al ingresar.\n- Se le explica que no se debe hacer noche en la puerta de buena esperanza, debiendo siempre pernoctar en lugares con servicios y mayor seguridad.\n\nSe capacita al conductor en Plan de Viaje, Hoja de Ruta, Control Diario.\nSe refuerzan Parámetros de Jornada\nSe repasan reglas de oro y 12 reglas para salvar vidas.", "firma_code": "1f03e866-c6ca-4b28-8599-cac49c98b15d", "facilitadores": ["Federico Toso", "Pablo Valdez", "Lorenzo Santillán"]}, {"id": 31, "fecha": "2026-03-19", "conductor": "Martin Romano", "tema": "Exceso de conducción continua de 4hs 57min el día 14/03/26", "categorias": ["Jornada Laboral / Horas de Conduccion"], "valoraciones": {"Jornada Laboral / Horas de Conduccion": "A mejorar"}, "desarrollo": "El conductor el día 14/03 registra un manejo continuo de 4hs 57min, excediendose por 27min de lo permitido.\nEl mismo indica que hace el descanso en el lugar permitido de detención, y accionando la tecla de descanso en rutatrol.\nSe observa que continúa el viaje a los 13min de detención, no obstante, el conductor nos comenta que el rutatrol no emitió la alerta de descanso. Se corrobora en el detalle de satelital que no se genera la alerta de descanso.\nEl conductor indica que según su estimación de tiempo, había completado los 15 minutos de descanso, y al no recibir la alerta del tacógrafo no realizó otra detención.\nSe le indica que a pesar de no funcionar la alerta, el debe contar bien el tiempo de descanso, asegurándose no exceder el tiempo permitido de manejo continuo.\nSe le recomienda que se realice un descanso de 20 minutos contando desde el momento que detiene el camión y el deja de estar sentado tras el volante.\n\nSe capacita al conductor en Reglas de Oro y 12 reglas para salvar vidas\nSe capacita al conductor en Parámetros de Jornada haciendo hincapié en el máximo manejo continuo permitido.", "firma_code": "bf700ebc-6880-45df-a6e9-f264a70069d3", "facilitadores": ["Federico Toso", "Pablo Valdez", "Lorenzo Santillan"]}, {"id": 33, "fecha": "2026-03-20", "conductor": "Pedro Ledda", "tema": "Exceso de jornada el día 3/03 haciendo 14hs 54min\nObservación de descarga de combustible auditoría CCTV el día 5/03", "categorias": ["Alertas CCTV / ADAS", "Auditoria de Descarga", "Jornada Laboral / Horas de Conduccion"], "valoraciones": {"Alertas CCTV / ADAS": "Informativo", "Auditoria de Descarga": "A mejorar", "Jornada Laboral / Horas de Conduccion": "A mejorar"}, "desarrollo": "El conductor realiza el día 3/03 una jornada total de 14hs 54min, excediendose del límite por 54min, lo cual nos indica que no se dio cuenta que empezo su jornada a las 8AM para poder tomar carga en Buena Esperanza, demorándose 4hs 50min, y llegando a Arroyo Seco a las 22:52 para descargar temprano al dia siguiente, lo cual lo llevo a excederse del jornal.\nEl día 5/05 durante el proceso de descarga no cumple con el proceso de descarga con dos mangueras, se revisa videos en cuestion y se lo capacita al conductor en proceso de descarga.", "firma_code": "8568e69f-0a80-4704-9fd3-38b9c6090901", "facilitadores": ["Pablo Valdez", "Federico Toso", "Lorenzo Santillan"]}, {"id": 32, "fecha": "2026-03-23", "conductor": "Leandro Avila", "tema": "Feedback y revisión a detalle de planes de viaje desde enero a marzo de 2026, teniendo un porcentaje de 65% cumplidos", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar"}, "desarrollo": "se le indica y capacita al conductor sobre planes de viaje, y revisando la información obtenida en el lapso de enero y marzo del corriente año, teniendo un 65% de cumplimiento en los planes de viaje.\nSe repasa la metodología con la que el conductor planifica, revisando criterios y lugares.\nSe capacita al conductor en planes de viaje, hoja de ruta, control diario.\nSe capacita en Reglas de oro y 12 reglas para salvar vidas.", "firma_code": "bab991f8-c5f8-4d5c-a7e4-14fa4e0d6ea3", "facilitadores": ["Santillan Lorenzo"]}, {"id": 34, "fecha": "2026-03-27", "conductor": "Jorge Mercau", "tema": "Exceso de parámetro de jornada el día 25/03, haciendo 14hs 17min", "categorias": ["Jornada Laboral / Horas de Conduccion"], "valoraciones": {"Jornada Laboral / Horas de Conduccion": "A mejorar"}, "desarrollo": "Se le informa al conductor el desvío encontrado el día 25/3, el cual se excedió por 17 minutos de las horas jornales permitidas.\nEl conductor indica que no tuvo en cuenta las horas de detención dentro de la planta de arroyo seco mientras descargaba y cargaba producto, pensando que en todo ese tiempo detenido su jornada estaba en \"stand by\".\nSe capacita al conductor en Parámetros de Jornada \nSe capacita al conductor en Reglas para salvar vidas\nSe capacita al conductor en 12 reglas de oro", "firma_code": "bd7c0f7a-11fa-44c2-ad96-b92023080b2a", "facilitadores": ["Pablo Valdez", "Lorenzo Santillan"]}, {"id": 35, "fecha": "2026-04-01", "conductor": "Sebastian Lucesole", "tema": "Feedback y revisión de planes de viaje desde Enero hasta marzo de 2026, teniendo un porcentaje de 75% cumplidos", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar"}, "desarrollo": "Se revisa periodo de enero a marzo en realización de planes de viaje del conductor, teniendo un resultado positivo del 75% de cumplimiento, haciendo incapié en las justificaciones de los no cumplidos para obtener una mejoría en el mes de abril, se repasa metodología de planificación, revisando criterios y lugares.\nSe capacita al conductor en planes de viaje, hojas de ruta y control diario\nSe capacita en Reglas de oro\nSe capacita en 12 reglas para salvar vidas", "firma_code": "96c6d551-cd11-4130-8ce8-b3904ffd2b92", "facilitadores": ["Santillan Lorenzo"]}, {"id": 36, "fecha": "2026-04-09", "conductor": "Pablo Cannatella", "tema": "Feedback y revisión de planes de viaje desde Enero hasta marzo de 2026, teniendo un porcentaje de 58% de cumplimiento", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "Se revisa periodo de enero a marzo en realización de planes de viaje del conductor, teniendo un porcentaje de cumplimiento del 58%, haciendo hincapié en las justificaciones de los no cumplidos para obtener una mejoría en el mes de abril, se repasa metodología de planificación, revisando criterios y lugares de detención.\nSe capacita al conductor en Reglas de oro, 12 reglas para salvar vidas y en planes de viaje, hojas de ruta y control diario.", "firma_code": "2f744f05-5aa0-446b-a82f-8044d8dcc4a0", "facilitadores": ["Pablo Valdez", "Lorenzo Santillan"]}, {"id": 40, "fecha": "2026-04-09", "conductor": "Ariel Digregorio", "tema": "Feedback de alertas cámara ADAS en unidad", "categorias": ["Alertas CCTV / ADAS"], "valoraciones": {"Alertas CCTV / ADAS": "Informativo"}, "desarrollo": "Se mantiene reunión con el conductor y se le da feedback de las observaciones y alertas generadas por el sistema de cámaras ADAS, generando numerosas alertas por distancia de seguimiento insuficiente. El conductor indica que se aproxima a los vehículos para poder realizar maniobras de sobrepaso. Se le comunica que si bien para hacer un sobrepaso debe acercarse, debe sostener una distancia de seguimiento mayor a la que viene utilizando para evitar riesgos.\nSe lo capacita en Reglas de oro\nSe lo capacita en 12 reglas para salvar vidas\nSe lo capacita en manejo defensivo", "firma_code": "6c07eab4-c8b8-4d63-a6d4-d8af0ca06f83", "facilitadores": ["Federico Toso", "Pablo Valdez", "Lorenzo Santillan"]}, {"id": 37, "fecha": "2026-04-10", "conductor": "Julio Orozco", "tema": "Feedback Planes de Viaje marzo 2026 - Feedback Alertas CCTV por distancia de seguimiento 17-03-2026", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "A mejorar", "Alertas CCTV / ADAS": "Informativo"}, "desarrollo": "FEEDBACK PLAN DE VIAJE\n- Se observa que durante el mes de marzo, el conductor registra 60% de cumplimiento de Plan de viaje. El 50% es por hacer detenciones no programadas, el otro 50%, por no cumplir con las paradas planificadas. \n- Se revisa Plan de viaje del 28/3, donde se observa que faltó agregar parada en Shell de Ravizzini para cargar combustible. El conductor indica que no pone esa detención, porque no encuentra el nombre de la estación en la app. Se le explica cual es la forma correcta de buscarlo.\n- Se revisa Plan de viaje del día 18/3 donde se evidencia que el conductor no cumple con las paradas. Indica que crea el plan de viaje, y luego tras otros encargos en base, se da cuenta que no iba a llegar a los lugares que había planificado. Se le indica que en ese caso, cierre el pdV, y haga uno nuevo.\n\nALERTA CCTV POR DISTANCIA DE SEGUIMIENTO\n- Se revisa alerta del 17/3 con distancia de seguimiento insuficiente. \n- EL conductor indica que en el camión configuró el sensor de aproximción a 50 metros. Por otro lado, en ese momento iba a hacer una maniobra de sobrepaso, por eso se acerca. \n- Se le indica que si bien se entiende que para pasar a otro camión se debe acercar al vehículo de adelante, la distancia tiene que ser mayor.\n\n\n- Se capacita al conductor en Reglas de Oro y 12 reglas para salvar vidas.\n- Se capacita al conductor en Plan de Viaje y Hoja de Ruta, haciendo hincapié en la necesidad de cumplir siempre el Plan de Viaje, idicando en el mismo, todas las paradas que se vayan a realiza.\n- Se conversa sobre la correcta manera de realizar maniobras de adelantamiento, y la necesidad de aumentar la distancia de seguimiento.", "firma_code": "33d115ed-6d8c-4896-8127-97339fd0bb5f", "facilitadores": ["Lorenzo Santillan", "Pablo Valdez", "Federico Toso"]}, {"id": 38, "fecha": "2026-04-13", "conductor": "Diego Pavoni", "tema": "Feedback Plan de viaje - Feedback picos de 81 km/h", "categorias": ["Exceso de Velocidad", "Plan de Viaje"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Plan de Viaje": "A mejorar"}, "desarrollo": "FEEDBACK PLAN DE VIAJE\n- Se revisa con el conductor su desempeño en planes de viaje. Se obaserva que durante Enero, y Febrero, el % de cumplimiento era muy bajo, evidenciando una mejora considerable durante el mes de marzo, llegando a un 77% de cumplimiento.\n- Se observa que en muchos casos no coloca en el plan de viaje la parada en la Shell de Pueblo Esther, donde carga combustible.\n- El conductor indica que cuando no pone esa detención, es porque en la app, no encuentra el nombre de la ES en el menu.\n- Se revisa con el conductor el nombre correcto de la app.\n- A su vez se revisa plan de viaje del día 6/03, donde se evidencia que el plan no se cumple, por no poner esa detención de la parada a cargar combustible.\n\nFEEDBACK PICOS DE 81 KM/H\n- Se revisan las esadísticas de picos de 81 km/h, evidenciando que el conductor registró 1 en enero, 2 en febrero y 1 en marzo.\n- El conductor indica que en los casos que le ocurrió, fue por poner la velocidad crucero a 80 en lugar de ponerlo un par de puntos debajo.\n- Se le indica la necesidad de llevar estos picos de 81 a 0.\n\n- Se capacita al conductor en Reglas de Oro, 12 reglas para salvar vidas.\n- Se capacita al conductor en Plan de Viaje, Hoja de Ruta.\n- Se refuerza la necesidad de cumplir los límites de velocidad en todo momento que se circule con la unidad.", "firma_code": "7ac6825b-45dd-4b40-b28b-ed8092e9b202", "facilitadores": ["Pablo Valdez", "Lorenzo Santillan", "Federico Toso"]}, {"id": 41, "fecha": "2026-04-16", "conductor": "Diego Figueres", "tema": "Feedback Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "- Se observa que en marzo registra un 53% de cumplimiento de Plan de Viaje. \n- Analizando la información se obtiene que en el 46% de los casos de incumplimiento realiza detenciones que no corresponde con lo planificado.\n- En el 38% de los casos, se detiene donde planifica, pero agrega detenciones no planificadas. En general, ocurre por no agregar la parada en la Shell de Pueblo Esther para cargar combustible.\n- Se conversa con el conductor sobre la importancia de cumplir los pdv, y que en caso de modificarlos debe ser por fuerza mayor. Se hace hincapié también en planificar todas las detenciones que se vayan a realizar, y cumplir lo planificado.\n- Se capacita al conductor en Reglas de Oro, Reglas para salvar vidas, Plan de viaje y Hoja de Ruta.", "firma_code": "9821dbfe-bdb7-4990-ae2d-72fdce519a3f", "facilitadores": ["Federico Toso", "Lorenzo Santillan", "Pablo Valdez"]}, {"id": 42, "fecha": "2026-04-16", "conductor": "Ricardo Toledo", "tema": "Feedback Plan de Viaje Marzo", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar"}, "desarrollo": "- Durante el mes de marzo se registra 60% de porcentaje de cumplimiento de PDV.\n- Analizando la información, se evidencia que en el 51% de los casos de imcumplimiento, realiza las detenciones programadas, pero agrega paradas no planificadas.\n- En el 45% de los casos, modifica los lugares de detención planificados.\n- El conductor indica que si bien intenta cumplir siempre, a veces elige cambiar el lugar de almuerzo o de descanso. Otras veces realiza paradas sanitarias antes del lugar planificado.\n- Se le indica al conductor la importancia de cumplir el plan de viaje, haciendo hincapié en colocar todas las detenciones que vaya a realizar, pensarlas de antemano, para poder armar bien el plan. En el caso que el detecte necesidades de realizar más detenciones, planificar tramos mas cortos\n- Se revisa el plan de viaje del día 10/3, donde se planifico parar en mackena rufino y bombal, deteniéndose en mackena laboulaye y firmat. Si bien fue a cargar etanol, el pdv no está bien justificado ya que no hay comentarios del conductor.\n\n- Se capacita al conductor en Plan de viaje y Hoja de ruta; reforzando Reglas de Oro y Reglas para salvar vidas.", "firma_code": "d90caad6-2f09-48a9-b8ba-0afcbf88c7be", "facilitadores": ["Pablo Valdez", "Lorenzo Santillán", "Federico Toso"]}, {"id": 43, "fecha": "2026-04-16", "conductor": "Jose Luis Molina", "tema": "Feedback Plan de Viaje Marzo", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Destacable"}, "desarrollo": "-Se revisan los planes de viaje de marzo registrando un 85% de cumplimiento.\n- Se le indica que es un muy buen desempeño en plan de viaje.\n- El conductor consulta sobre qué puede mejorar.\n- Se revisa el plan de viaje del 10/3 donde cumple todas las paradas excepto la final, donde se queda en desaguadero en lugar de La Paz, y no lo justifica.\n- Se refuerza el buen desempeño en Plan de viaje, de lo que va del 2026.", "firma_code": "b3a1627f-f87b-41b8-8ac0-fb0680eccad1", "facilitadores": ["Federico Toso", "Lorenzo Santillan", "Pablo Valdez"]}, {"id": 44, "fecha": "2026-04-16", "conductor": "Luis Martinez", "tema": "Feedback Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Destacable"}, "desarrollo": "- Se le muestra al conductor su desempeño en cumplimiento de Plan de Viaje.\n- Revisando la información se evidencia que registra un 100% de cumplimiento.\n- Se lo destaca por su buen desempeño, siendo el conductor que mejor cumple el PDV.\n- Se destaca tb el buen desempeño en meses anteriores registrando 82%.", "firma_code": "9ace5b84-e0e8-4ff9-8836-7a035de4011b", "facilitadores": ["Federico Toso", "Pablo Valdez", "Lorenzo Santillan"]}, {"id": 39, "fecha": "2026-04-17", "conductor": "Julio Orozco", "tema": "Incidente Vehicular Menor - 17-04-26 - ES Flamarique", "categorias": ["Incidentes y Maniobras Inseguras"], "valoraciones": {"Incidentes y Maniobras Inseguras": "A mejorar (critico)"}, "desarrollo": "En el día de hoy a las 07.30 hs, en la ES Flamarique, una vez ingresa la unidad a la ES y dirigiendose para posicionarte en la zona de descarga detengo la marcha porque hay un vehículo para ingresar a las islas de carga, los expertos de playa le indican donde cargar, se mueve el auto. Al mismo momento pasa un peatón por delante de la unidad y cuando el mismo termina de pasar suelto el pedal de freno en ese instante siento un movimiento lateral en el semi.\nDetengo la marcha, aprieto la tecla accidene del tacógrafo y bajo a verificar la situación.\nAl auto es un vehículo de Preventores de la Municipalidad de Mendoza. \nEl proventor dío aviso y llegaron hasta la ES personal de Accidentología de Municipalidad de Mendoza y realizaron alcoholemía y la denuncia corresponidente.", "firma_code": "c1851872-861b-42b1-86f7-1f443dbb18ae", "facilitadores": ["Lorenzo Santillán", "Pablo Valdéz"]}, {"id": 45, "fecha": "2026-04-27", "conductor": "Jose Luis Campos", "tema": "Exceso de velocidad reducida 23-04 - Feedback Plan de viaje", "categorias": ["Exceso de Velocidad", "Plan de Viaje"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Plan de Viaje": "Destacable"}, "desarrollo": "EXCESO DE VELOCIDAD REDUCIDA 23-04-2026\n- Se le comunica al conductor que el día 23-04-2026 registra una alarma en zona de velocidad reducida en Villa Mugueta, donde si bien el conductor había reducido la velocidad, no lo hizo por debajo del límite.\n- El conductor indica que cuando ingresa a la zona, venía observando una camioneta que estaba por incorporarse a la ruta dede una calle a la izquierda. Indica que en esa zona, se suelen cruzar vehículos de un lado a otro, y que posiblemente la camioneta intentara cruzar la calzada. Por lo que iba prestando atención a ese vehículo, perdiendo la referencia de velocidad. y que apenas ve que la camioneta sigue por la mano contraria, se da cuenta de la velocidad, y la reduce por debajo del límite.\n- Se observan las cámaras de la unidad, donde se observa esa camioneta. Se observa también que reduce la velocidad una vez que ese vehículo queda incorporado a la calzada, manteniendo la velocidad por debajo del límite hasta salir de la zona de restricción.\n- Se refuerzan las reglas de oro y reglas para salvar vidas\n- Se capacita al conductor en excesos de velocidad y zonas de velocidad reducida.\n\nFEEDBACK PLAN DE VIAJE\n- Se analizan los planes de viaje de lo que va del mes de abril, registrando un 80% de cumplimiento en el mes.\n- Se le indica al conductor sobre una notable mejora, ya que durante marzo, se registró 55% de cumplimiento, lo que representó una baja a su desempeño de enero y febrero donde promediaba 70%.\n- Se evidenciaron mejoras tanto en el cumplimiento del plan, como en la justificación ante un incumplimiento.\n- Se refuerza Plan de viaje y hoja de ruta.", "firma_code": "193e81b8-15d0-425d-9e68-1cf4d2c4a335", "facilitadores": ["Federico Toso", "Lorenzo Santillan", "Pablo Valdez"]}, {"id": 49, "fecha": "2026-04-28", "conductor": "Miguel Coronel", "tema": "Feedback Plan de Viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "A mejorar (critico)"}, "desarrollo": "- Se le muestra al conductor su desempeño en planes de viaje.\n- Se le indica que se observa una baja en el porcentaje de cumplimiento en marzo y en lo que va de abril. registrando en ambos meses un 47% de cumplimiento. En Febrero había registrado 92% de cumplimiento.\n- Se observa que en el 70% de los casos de incumplimiento, se realizan detenciones no programadas.\n- A su vez, se revisan los comentarios de los planes de viaje no cumplidos, donde se detecta que las justificaciones no son asertivas.\n- Se capacita al conductor en Reglas de oro, 12 reglas para salvar vida, haciendo hincapié en Seguir el plan de viaje\n- Se capacita al conductor en Plan de Viaje y Hoja de Ruta, haciendo hincapié en agregar todos los lugares donde vaya a detenerse y mejorar la justifiación cuando no se cumple", "firma_code": "3591beb5-45cd-475c-aef2-14db59d4dfed", "facilitadores": ["Pablo Valdez", "Federico Toso", "Lorenzo Santillan"]}, {"id": 46, "fecha": "2026-05-05", "conductor": "Martin Romano", "tema": "Exceso de velocidad reducida el día 14/04", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "-Se le indica al conductor que el día 14/04 registra una alarma de velocidad reducida en la  Av. santos Ortiz - Santa Fe, ingreso a una rotonda, dónde si bien, el conductor reduce la velocidad, no lo hace a tiempo ni a la.velocidad adecuada registrando la alarma.\n-El conductor indica que interpreta que no es una rotonda, si no un retorno, por lo cual prosigue a una velocidad cercana a los 60km/h\n\nSe lo capacita al conductor en Reglas de oro\nSe lo capacita en Reglas para salvar vidas\nSe locapacita al conductor en zonas de velocidad reducida y excesos de velocidad", "firma_code": "e614a86a-ef86-4a8a-854c-71753aa3e3fd", "facilitadores": ["Toso Federico", "Santillan Lorenzo"]}, {"id": 68, "fecha": "2026-05-06", "conductor": "Diego Pavoni", "tema": "Feedback Plan de Viaje - Feedback Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "A mejorar", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "- Se revisa el % de cumplimiento de planes de viaje de abril, evidenciando que si bien el número no es malo (71%), en marzo se había registrado un 76%, mejorando significativamente los % de enero y febrero.\n- Se covnersa con el conductor sobre la importancia de cumplir el plan de viaje, como así también el de escribir en los comentarios los motivos por el cual no se cumple, ya que de los planes no cumplidos de abril, se evidencian pocos con comentarios válidos.\n- Se refuerza en general metodología de Planes de viaje\n- Se refuerzan Reglas de Oro y Reglas para salvar vidas\n\nALERTAS CCTV\n\n- Se observa una reducción importante de alertas de colisión generadas con respecto a enero y febrero, independientemente de que al sacar las sin analizar, sin video y desestimadas, las alertas confirmadas son pocas en general.\n- Se repasa la importancia de mantener siempte una distancia seguro de seguimiento.", "firma_code": "aefd10ce-bad5-4cad-b641-0fcb0c158817", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 47, "fecha": "2026-05-07", "conductor": "Ariel Digregorio", "tema": "Exceso de Velocidad Reducida\nAlertas de Adelantamiento", "categorias": ["Exceso de Velocidad", "Alertas CCTV / ADAS"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Alertas CCTV / ADAS": "Informativo"}, "desarrollo": "- Exceso de Velocidad Reducida: Se registró el exceso el día 15-04-26 en la localidad de Chacabuco, Bs As. El conductor Digregorio reduce la velocidad cuando ingresa al boulevard, cuando detectó el cartel estuvo atento a reducirla entendiendo que comenzaba en el boulevard.\n\n- Maniobras de adelantamiento: Se analizan las maniobras de adelantamiento el día 27-04-26. El\nconductor indica que se aproxima a los vehículos para poder realizar maniobras de sobrepaso. Se le\ncomunica que si bien para hacer un sobrepaso debe acercarse, debe sostener una distancia de seguimiento\nmayor a la que viene utilizando para evitar riesgos.\nSe lo capacita en Reglas de oro\nSe lo capacita en 12 reglas para salvar vidas\nSe lo capacita en manejo defensivo", "firma_code": "bd931b7b-977f-4e7a-aea8-f98aaf9e79fd", "facilitadores": ["Pablo Valdéz", "Lorenzo Santillán"]}, {"id": 48, "fecha": "2026-05-07", "conductor": "Jorge Mercau", "tema": "Exceso en zona de velocidad reducida Mackena 28/4. Exceso de jornada de 14 hs 28/4.", "categorias": ["Exceso de Velocidad", "Jornada Laboral / Horas de Conduccion"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Jornada Laboral / Horas de Conduccion": "A mejorar"}, "desarrollo": "EXCESO EN ZONA DE VELOCIDAD REDUCIDA MACKENA 28/4\n- Se le muestra el video del exceso, donde se registra que el conductor ingresa a la zona de 60 a mayor velocidad, luego ajusta la velocidad por debajo del límite\n- El conductor indica que no hizo referencia en el cartel, sino en la rotonda para reducir la velocidad.\n- Se le indica que siempre debe estar atento a la cartelería para poder respetar la velocidad de circulación durante todo el trayecto de un viaje.\nEXCESO DE JORNADA DE 14HS 28-4\n- Se le indica al conductor que el día 28/4 registró 14 horas 20 minutos de jornada.\n- El conductor indica que en el último tramo, tuvo una demora enel tráfico, lo que llevó a demorar más de lo debido en ese trayecto.\n- Si bien se observa que en el plan de viaje dejó registrada la demora, no pidió autorización en tiempo y forma.\n- Se le indica que en caso de necesitar algunos minutos más, debe pedir autorización en el momento, para poder dar registro correspondiente al caso.\n\n- Se capacita al conductor en Reglas de Oro y Reglas para salvar  vidas.\n- Se capacita al conductor en Zonas de velocidad reducida\n- Se capacita al conductor en Parámetros de Jornada, haciendo hincapié en solicitar autorización previa cuando necesiten algunos minutos para llegar a lugar permitido.", "firma_code": "b5a8681c-4a80-4d5b-8970-a42af10393a9", "facilitadores": ["Lorenzo Santillan", "Pablo Valdez", "Federico Toso"]}, {"id": 50, "fecha": "2026-05-07", "conductor": "Pedro Ledda", "tema": "Exceso de velocidad reducida el día 28/04 en Villa Mugueta, Santa Fe", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "Se le indica al conductor que el día 28/4 registra una alarma de velocidad reducida en Villa Mugueta, Santa Fe, dónde si bien el conductor reduce la velocidad, aumenta la velocidad antes de terminar la restricción.\nEl conductor indica que la App radar droid le había indicado que la restricción ya había finalizado pero no había pasado todavía el cartel de fin de la restricción.\nSe lo capacita en Reglas de oro\nSe capacita al conductor en Reglas para salvar vidas\nSe lo capacita al conductor en excesos de celo idas y zonas de velocidad reducida.", "firma_code": "6f85b337-a32a-4da3-84fe-751d9cebefce", "facilitadores": ["Santillan Lorenzo"]}, {"id": 69, "fecha": "2026-05-11", "conductor": "Ariel Digregorio", "tema": "Feedback Alertas cctv - Feedback Plan de viaje", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Destacable", "Alertas CCTV / ADAS": "A mejorar"}, "desarrollo": "FEEDBACK ALERTAS CCTV\n\n-Se observa un incremento de alertas de riesgo de colisión registradas con el sistema cctv de sitrack, durante el mes de abril (83), contra 30 y 20 de los meses anteriores. (En enero había registrado 88). \n- Si bien al no considerar las desestimadas, las que no generaron video, más las que generaron video del cajón de válvulas, o las sin analizar, el número baja considerablemente, se le indica que las alertas se generan igual, y si bien puede ser una falla del sensor de la cámara, puede ser también casos de distancia insuficiente.\n- Se conversa con el conductor sobre la importancia de mantener una distancia de seguimiento segura durante todo el trayecto.\n- Se refuerzan las reglas de oro y reglas para salvar vidas\n- Se refuerza la metodología para una maniobra de sobrepaso segura.\n\nFEEDBACK PLAN DE VIAJE\n- Se le indica la conductor que ha mejorado en el cumplimiento de planes de viaje registrando en abril 81%, con respecto a 74% del mes anterior.\n- Se destaca la importancia de cumplir siempre el plan de viaje, y que los casos de incumplimiento sea solo por fuerza mayor.\n- Se refuerza en general la metodología de Plan de Viaje.", "firma_code": "59691f75-c771-45e3-aa36-c97cc26bb51a", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 70, "fecha": "2026-05-11", "conductor": "Sebastian Lucesole", "tema": "Feedback Alertas cctv - Feedback Plan de viaje", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "A mejorar", "Alertas CCTV / ADAS": "A mejorar"}, "desarrollo": "FEEDBACK ALERTAS CCTV\n- Se revisan las alertas de colisión de cctv, evienciando que se vienen incrementando el número de alertas desde en los últimos meses (Febrero 39, Marzo 58, Abril 76, lo que va de mayo 41). Si bien hay 143 alertas sin video, 35 desestimadas, y 23 sin analizar, el número crudo es alto.\n- El conductor indica que cuando se acerca a otros vehículos es para realizar maniobras de sobrepaso, que es la única manera de poder ejectuar esa maniobra.\n- Se conversa sobre la importancia de mantener una distancia de seguimiento segura durante todo el trayecto, evitando acercarse de más a los otros vehículos\n- Se repasa la manera correcta de realizar maniobras de sobrepaso.\n\nFEEDBACK PLAN DE VIAJE\n- Se le indica al conductor que si bien durante el mes de marzo se observó una disminución del % de cumplimiento (67% marzo, 82% en febrero, 75% en enero), en abril se registró un excelente nivel de cumplimiento registrando un 95%. \n- Se repasa la metodología correcta para cumplir el plan de viaje.\n\n- Se refuerza con el conductor las reglas de oro y reglas para salvar vidas", "firma_code": "3983eedd-7b83-4fa7-a762-26f63e1f6c24", "facilitadores": ["Federico Toso", "Lorenzo Santillán"]}, {"id": 53, "fecha": "2026-05-22", "conductor": "Diego Flores", "tema": "Exceso velocidad reducida del 9/05/26 en Muñoz, Santa Fe\nDenuncia de manejo imprudente en Cipet", "categorias": ["Exceso de Velocidad", "Incidentes y Maniobras Inseguras"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Incidentes y Maniobras Inseguras": "A mejorar (critico)"}, "desarrollo": "Exceso de velocidad reducida\nEl conductor indica que se perdió la atención en cierto momento de la velocidad a la que circulaba lo que lo llevo a excederse dos puntos.\n\nDenuncia de manejo imprudente\nSe revisa el vídeo en cuestión con el conductor de la denuncia recibida en Cipet, por una maniobra imprudente.\nEl conductor indica que para el la maniobra fue realizada correctamente, ya que puso la luz de giro de forma correcta y previo a hacer la maniobra, lo que el otro vehículo no percató y quiso pasarlo, el conductor al verlo en el espejo relaciona que ve la luz de giro y prosigue a hacer la maniobra de cambiarse de un carril a otro, generando el malestar eel otro conductor lo cual realiza la denuncia.\nSe lo capacita en manejo defensivo\nSe lo capacita en Reglas de oro\nSe lo capacita en Reglas para salvar vidas", "firma_code": "a4861670-0139-437f-bd84-19eef49a5bde", "facilitadores": ["Santillan Lorenzo"]}, {"id": 52, "fecha": "2026-05-26", "conductor": "Ariel Digregorio", "tema": "Exceso velocidad reducida- max 60km - ingreso a la ciudad de Mendoza", "categorias": ["Exceso de Velocidad"], "valoraciones": {"Exceso de Velocidad": "A mejorar"}, "desarrollo": "Se le comunica al conductor el desvío registrado el día 23/05 dónde registra un exceso de 62km en el ingreso a la ciudad de Mendoza\nEl conductor indica que la unidad en la subida se le baja la velocidad y le cuesta mantener una velocidad constante lo que lo llevo a pisar un poco el acelerador justo en esa subida y lo llevo a tener el exceso.\nSe lo capacita en zonas de velocidad reducida\nSe lo capacita en Reglas para salvar vidas\nSe lo capacita en Reglas de oro", "firma_code": "5a4441ce-acc8-4452-94f8-94affa5a0276", "facilitadores": ["Santillan Lorenzo", "Toso Federico"]}, {"id": 67, "fecha": "2026-05-26", "conductor": "Ruben Pelayes", "tema": "Exceso de 14 horas de jornada 9/5", "categorias": ["Jornada Laboral / Horas de Conduccion"], "valoraciones": {"Jornada Laboral / Horas de Conduccion": "A mejorar"}, "desarrollo": "- Se conversa sobre el exceso de 14 horas de jornada del día 9/5, registrando 14:18 hs.\n- El conductor indica que consideró mal el horario de inicio de jornada, y por eso se excede. A su vez indica que cambió el lguar de descanso para llegar a justo daract.\n- Se refuerza la necesidad de cumplir el plan de viaje, remarcando que de haberlo cumplido no se hubiese excedido de las 14 horas.\n- A su vez, se conversa sobre la importancia de tener presente el horario de inicio de jornada, para tener presente hasta que hora se puede conducir.\n- Se capacita al conductor en Reglas de oro y reglas para salvar vidas\n- Se capacita al conductor en Parámetros de Jornada y Plan de Viaje", "firma_code": "7b6d18ff-c250-43ee-986a-9d6028f2df60", "facilitadores": ["Lorenzo Santillán"]}, {"id": 71, "fecha": "2026-05-29", "conductor": "Ricardo Toledo", "tema": "Feedback Plan de Viaje - Feedback Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Destacable", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "FEEDBACK PLAN DE VIAJE\n\n- Se observa que en lo que va de mayo registra 94% de cumplimiento de plan de viaje, valor que viene subiendo mes a mes. (46% en febrero, 60% en marzo, 66% en abril).\n- Se le valora la mejora al conductor, incentivandolo a seguir planificando cada vez mejor.\n- Se repasa metodología de Plan de viaje, resaltando la importancia de cumplir siempre lo planificado, agregando al plan todas las paradas que se piense realizar.\n- Se refuerzan reglas de oro y reglas para salvar vidas.\n\nFEEDBACK ALERTAS CCTV\n- Se le indica al conductor que viene teniendo un excelente desempeño con las alertas de cctv, registrando solo 3 alertas en lo que va del 2026 registradas durante el mes de mayo.", "firma_code": "5e3663d0-026e-4a39-ac14-3b6207ffd8ec", "facilitadores": ["Federico Toso", "Pablo Valdez", "Lorenzo Santillán"]}, {"id": 61, "fecha": "2026-06-01", "conductor": "Andres Murcia", "tema": "IVM 20-05-2026 - feedback alertas cctv - feedback Plan de viaje - Observaciones Auditoría de Descarga Digital", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS", "Auditoria de Descarga", "Incidentes y Maniobras Inseguras"], "valoraciones": {"Plan de Viaje": "Debe mejorar", "Alertas CCTV / ADAS": "A mejorar", "Auditoria de Descarga": "A mejorar", "Incidentes y Maniobras Inseguras": "A mejorar (critico)"}, "desarrollo": "IVM 20-05-2026\n- Se le consulta al conductor sobre el incidente ocurrido saliendo de la ES las dos Rutas en Pueblo Eshter.\n- El conductor indica que el se posiciona para salir, en ese momento revisa los espejos, observando que no tiene vehículos al costados. Posteriormente inicia la maniobra para intentar incorporarse sobre la calzada, observando la ruta hacia su izquierda, para ver que no viniera ningún vehículo. Una vez incorporandose a la calzada,mantiene su mirada en ese sector, ya que a lo lejos detecta la presencia de un auto blanco. En ese momento siente el impacto en el cajón de valvulas del semi.  Expresa también, que normalmente posiciona la unidad más a la derecha, para evitar que otros vehículos se posicionen en el punto ciego de la unidad. En esta oportunidad, intenta salir, más por el centro.\n- Se revisan los videos de las cámaras de la unidad, donde se observa que el vehículo menor, se ubica en el punto ciego de la unidad.\n- Se conversa con el conductor, sobre la importancia de revisar constantemente los espejos, pero entendiendo que hubiese sido dificil detectar la presencia del auto, por lo que estaba en ese punto ciego, y el riesgo estaba sobre la calzada de la ruta.\n\nALERTAS CCTV\n- Se revisan las alertas de las cámaras, ya que es el conductor que registra más cantidad.\n- Expresa que le llamo la atención de que después de que fue la última vez a sitrack, detectó que la alarma de la cámara sonaba más seguido. \n- Se le indica que si bien puede estar descalibrada, hay muchas alertas con video donde se observa poca distancia de seguimiento.\n- El conductor indica que va a corregir esa situación, manteniendo más distancia cuando tenga que hacer maniobras de sobrepaso.\n- Se capacita al conductor en manejo defensivo, haciendo hincapié en mantener una correcta distancia con el vehículo de adelante.\n\nFEEDBACK PLAN DE VIAJE\n- Se le indica al conductor, que en lo que va del año, registra 71% de cumplimiento de Plan de viaje, registrando en Enero, % arriba del 90%, cayendo ese porcentaje en los meses de febrero marzo y abril, volviendo a subir durante mayo a un 95%.\n- Se le indica que en el 67% de los casos que no cumple, es por no planificar todas las paradas que realiza, independientemente que cumple las planificadas.\n- Por otro lado se revisan los comentarios de los planes de viaje, indicando como mejorar las justificaciones de los PDV.\n- Se capacita al conductor en Plan de Viaje y Hoja de Ruta, haciendo hincapié en los puntos mencionados.\n\nOBSERVACIONES AUDITORIA DE DESCARGA DIGITAL 27/5/26\n- Se le indica al conductor que se detecta que en la descarga del 27/5, en algunos momentos que manipula las mangueras, se deja las antiparras sobre la frente, en lugar de colocarselas correctamente.\n- El conductor indica que al utilizar los lentes, a veces le incomoda, y le impide ver el proceso correctamente.\n- Se refuerza el Procedimiento de Descarga y uso de EPP haciendo hincapié en utilizar correctamente las antiparras.\n\nSe repasa en general las Reglas de oro y las 12 reglas para salvar vidas.", "firma_code": "c01daf39-6b9c-42e1-a14e-53d269eb5ad7", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 54, "fecha": "2026-06-02", "conductor": "Ariel Digregorio", "tema": "ACTO INSEGURO 30-05-2026", "categorias": ["Incidentes y Maniobras Inseguras"], "valoraciones": {"Incidentes y Maniobras Inseguras": "A mejorar (critico)"}, "desarrollo": "ACTO INSEGURO 30-05-2026\nSe conversa sobre el hallazgo del 30/5, en el que se detecto manipulación de herramientas neumáticas y cubiertas sin los EPP correspondientes. \nSe conversa sobre el correcto uso de EPP al manipular materiales. Se le indica también de que no se puede realizar tareas en la base sin autorización y/o permiso de trabajo correspondiente. \n\n- Se capacita al conductor en correcto uso de EPP.\n- Se repasan las reglas de oro \n- se capacita en 12 reglas para salvar vidas", "firma_code": "ca861773-67bc-40a5-ad88-f433456fba20", "facilitadores": ["Federico Toso"]}, {"id": 60, "fecha": "2026-06-02", "conductor": "Jorge Mercau", "tema": "Feedback Plan de viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Aceptable"}, "desarrollo": "- Se revisa la información sobre los planes de viaje, ya que durante el mes de mayo, estuvo entre los 3 conductores con peor % registrando un 76%, habiendo registrado en abril 91%. Se observa que en el 50% de los casos, si bien se detiene en los lugares planificados, realiza detenciones que no se agregaron al plan de viaje.\n- Se observa que no hay muchas justificaciones en los planes no cumplidos.\n- Se capacita en Plan de Viaje y Hoja de Ruta, haciendo hincapié en agregar todas las paradas a realizar, no modificar el plan si no es por fuerza mayor, y mejorar la justificación en los casos que no se cumple el PDV.\n- Se refuerzan las reglas de oro y reglas para salvar vidas", "firma_code": "7725db8e-0079-4d57-a243-8ec505298a33", "facilitadores": ["Federico Toso"]}, {"id": 73, "fecha": "2026-06-02", "conductor": "Jorge Mercau", "tema": "Feedback Plan de Viaje - Feedback - Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Aceptable", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "FEEDBACK PLAN DE VIAJE\n- Se le indica al conductor que se evidencia una baja de % de cumplimiento de los planes de viaje durante mayo, registrando casi 77%, habiendo cumplido en abril con el 91% de los planes de viaje.\n- Se conversa con el conductor sobre la importancia de cumplir siempre los planes de viaje, agregando todas las paradas que se vaya a realizar, y colocando en comentarios los motivos por los que no se cumplan los planes, intentando que solamente sean casos de fuerza mayor.\nFEEDBACK ALERTAS CCTV\n- Se le indica que muestra un excelente desempeño con las alertas de cctv, registrando solamente 1 alerta en todo 2026, durante el mes de abril, de la cual no se obtuvo video.\n\n- Se refuerzan reglas de oro y reglas para salvar vidas.", "firma_code": "50cd47cf-1051-41cb-92b8-5d6c382215f9", "facilitadores": ["Federico Toso"]}, {"id": 55, "fecha": "2026-06-04", "conductor": "Miguel Coronel", "tema": "Feedback Plan de viaje", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Aceptable"}, "desarrollo": "Se revisa la información de los planes de viaje observando una gran mejoría en el cumplimiento de los planes de viaje, registrsndo 83% de cumplimiento en el mes de mayo 2026. Habiendo registrado 51% en abril y 47% en marzo. \nEl conductor indica que hizo más foco en registrar las detenciones y realizar más planes de viaje de ser necesario. Se le indica que si comete un error al cargar el plan, puede cerrarlo en el momento, indicar en comentarios que el PDV no es válido, y cargar uno nuevo.", "firma_code": "6b49510b-93df-485c-ba4a-5a25631cf0d9", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 56, "fecha": "2026-06-08", "conductor": "Joaquin Pereyra", "tema": "Exceso en zona de velocidad reducida - 8/6/2026 - Feedback Plan de Viaje", "categorias": ["Exceso de Velocidad", "Plan de Viaje"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Plan de Viaje": "No aceptable"}, "desarrollo": "-Se le muestra el vídeo de un exceso en zona de velocidad reducida del día 8/6/2026 en la zona de RN40 y RP295 camino de Mendoza a San Juan.\n- EL conductor indica que se guió por el Radar Droid en el teléfono y que no le aviso. Expresa que circula normal y bajó la velocidad en la zona de repararación. \n- Se le indica que Radar Droid es solo una herramienta, y que siempre se debe respetar la cartelería, aunque sea una zona de reparación (abandonada). \n- Se capacita al conductor en Reglas de Oro, reglas para salvar vidas, y zonas de velocidad reducida.\n\nFEEDBACK PLAN DE VIAJE\n- Se revisan los planes de viaje. Se observa que viene mejorando la planificación los últimos meses, registrando Desde enero a mayo: 62%; 76%; 70%; 88%; 87%. Lo que significa un % aceptable de cumplimiento.\n- Se le indica que el 65% de los casos de incumplimiento es por realizar paradas que no están planificadas. Cumple con las paradas planificadas, pero agregando otras.\n- El conductor expresa que a veces realiza otras paradas por temas sanitarios.\n- Se le recomienda al conductor, planificar tramos más cortos, para poder cumplir con el plan. \n- Se le indica que debe colocar todas las paradas planificadas, incluyendo la carga de combustible en la Shell Las Dos Rutas en zona de Arroyo Seco.\n- Se capacita al conductor en Plan de viaje.", "firma_code": "350a6042-9cd7-430a-80fe-a159bbd9472d", "facilitadores": ["Federico Toso"]}, {"id": 57, "fecha": "2026-06-10", "conductor": "Pablo Cannatella", "tema": "Feedback con conductor sobre realización y cumplimiento de planes de viaje en el transcurso del año 2026", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "No aceptable"}, "desarrollo": "Se revisa planes de viaje en detalle, observando que posee el cumplimiento del 63% en lo que va dale año 2026.\nAnalizando la información de una totalidad de 107 PDV, posee un 43% no cumplidos, dónde se observa que la mayoría de esos planes de viaje no cumplidos es por hacer detenciones no programadas.\nEl conductor indica que muchas veces el PDV se modifica por elegir mejor las paradas para comprar comida o simplemente por el hecho de que se encuentra más cansado que otros días.\nSe le indica la importancia ia de cumplir dichos planes de viaje , haciendo hincapié en justificar de manera correcta cuando se agrega una detencion o se modifica lo planificado.\nSe capacita al conductor en planes de viaje, hojas de ruta, reglas para salvar vidas y reglas de oro.", "firma_code": "4111d1b0-e8a7-4c41-a903-d68fbeab8c39", "facilitadores": ["Santillan Lorenzo"]}, {"id": 58, "fecha": "2026-06-16", "conductor": "Martin Romano", "tema": "MANIOBRA INSEGURA DE TERCERO 09/06/2026", "categorias": ["Incidentes y Maniobras Inseguras"], "valoraciones": {"Incidentes y Maniobras Inseguras": "A mejorar (critico)"}, "desarrollo": "- Se le muestra al conductor el vídeo donde se observa una maniobra arriesgada de una camioneta, seguida de un cambio de luces. Lo que genera una reacción del conductor de la camioneta, quien le frena por delante, y lo invita a detenerse. \n- Se le indica al conductor que si bien actúa bien posteriormente ya que reduce la velocidad y deja que se vaya, no es recomendable realizar la seña de luces, ya que eso genera una reacción negativa y peligrosa en el conductor del vehículo de tercero.\n- Se refuerzan técnicas de manejo defensivo\n- Se refuerzan reglas de oro y reglas para salvar vidas.", "firma_code": "62b87819-9df6-4b98-9b0e-a215a17c39e2", "facilitadores": ["Lorenzo Santillan", "Federico Toso", "Pablo Valdez"]}, {"id": 59, "fecha": "2026-06-17", "conductor": "Ricardo Toledo", "tema": "Observaciones de Auditoría de Descarga Digital del 03-06-2026- en Sun Group - Feedback Plan de Viaje", "categorias": ["Plan de Viaje", "Auditoria de Descarga"], "valoraciones": {"Plan de Viaje": "No aceptable", "Auditoria de Descarga": "A mejorar"}, "desarrollo": "OBSERVACIONES DE AUDITORÍA DE DESCARGA 03-06\n- Se le indica al chófer que se observó que descarga sin codos , y con dos mangueras.\n- Por otro lado, no cumple con la descarga con dos mangueras ya que purga una tercera cisterna teniendo las dos mangueras conectadas.\n- El conductor indica que los codos que tienen en el camión no encajan en los pozos de la estación. Se le indica que en esos casos, deje los codos a un costado, para verificar que quiso utilizarlos, y realice la descarga con una sola manguera.\n- Entiende que purgar una tercer cisterna no es correcto y que procedió de esa forma para ganar un poco de tiempo con el mismo producto que estaba terminando de descargar en una de las otras mangueras.\n- Se le indica que el procedimiento de descarga se debe cumplir en todos sus pasos.\n- Se refuerzan las reglas de oro y las 12 reglas para salvar vidas.\n- Se refuerza Procedimiento de Descarga haciendo hincapié en el proceso correcto al utilizar dos mangueras.\n\nFEEDBACK PLAN DE VIAJE\n- Se revisan los datos de su desempeño en plan de viaje. Es el conductor con peor % decumplimiento anual registrando un 60% en lo que va del año. Por otro lado, se refuerza que desde Enero a Mayo, viene mejorando su %, registrando 90% de cumplimiento en el mes de mayo. En lo que va de junio, el % es bajo, pero ha viajado poco.\n- Se observa que del total de los planes de viaje no cumplidos, el 53 % corresponde a detenciones no programadas.\n- Se le recuerda la necesidad de agregar al plan de viaje todas las paradas que se vayan a realizar, evitando modificarlas si no es por fuerza mayor.\n- Se observa en los comentarios, que en muchas ocasiones no se cumple el pdv por falta de tiempo de conducción o jornada.\n- Se refueza con el conductor Plan de Viaje y Hoja de Ruta, y de parámetros de jornada, haciendo hinapie en planificar a conciencia, teniendo en cuenta las horas de manejo y jornada restante.", "firma_code": "ca62ad1c-3d2a-44e7-aacb-28ea3279dd67", "facilitadores": ["Lorenzo Santillan", "Federico Toso"]}, {"id": 72, "fecha": "2026-06-19", "conductor": "Jose Luis Molina", "tema": "Feedback Plan de Viaje - Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Aceptable", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "FEEDBACK ALERTAS CCTV\n- Se le indica al conductor que durante los meses de mayo y lo que va de junio, disminuyó considerablemente el número de alertas registrando 8 en mayo y 5 en lo que va de junio, habiendo registrado 20 en abril. A su vez, se indica que si bien hay 27 sin video y 12 desestimadas, hay que intentar seguir reduciendo esta cantidad de alertas.\n- Se conversa sobre la importancia de mantener una distancia segura con los otros vehículos, durante todo el trayecto.\n- Se conversa sobre la manera correcta de realizar las maniobras de sobrepaso\n\nFEEDBACK PLAN DE VIAJE\n- Se le indica que viene teniendo buenos % de cumplimiento durante el año (Enero 84%, Febrero 70%; Marzo 85%, abril 72%, mayo 88%. En lo que va de Junio, se evidencia una baja del % de cumplimiento, registrando 57%.\n- Se conversa con el conductor sobre la importancia de cumplir el plan de viaje, agregando todas las paradas que se vayan a realizar, sin modificar el plan si no hay un caso de fuerza mayor.\n- Se le indica también que debe mejorar en las justificaciones de los planes, ya que hay muy pocos comentarios en los planes de viajes no cumplidos.\n\nSe refuerzan reglas de oro y reglas para salvar vidas", "firma_code": "8b2e7dcb-45ae-488f-9333-8cc7a8a08f50", "facilitadores": ["Toso Federico"]}, {"id": 62, "fecha": "2026-06-24", "conductor": "Leandro Avila", "tema": "Feedback Plan de Viaje - Feedback Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Optimo", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "- se le muestra al conductor la mejora en cumplimiento de plan de viaje en los últimos 3 meses. Registrando 96% en abril , 82% en mayo y 92% en lo que va de junio.\n\n\nALERTAS CCTV \n- Se le muestra su mejora de desempeño en las Alertas de CCTV, manteniendo un bajo nivel de alertas en los últimos meses (8, en feb, 17 en marzo, 8 en abril, 15 en mayo, 7 en junio).\n- Se le indica que es un buen desempeño y que aún se puede mejorar, manteniendo siempre una buena distancia con los vehículos de adelante.", "firma_code": "9d60902d-c4de-4b5f-ba5f-9ea2b1cd9150", "facilitadores": ["Federico Toso", "Lorenzo Santillan", "Pablo Valdez"]}, {"id": 63, "fecha": "2026-06-24", "conductor": "Jorge Mercau", "tema": "Alarma velocidad reducida cruce RAO12 y RN18 - Los Muchachos - Santa Fe", "categorias": ["Exceso de Velocidad", "Alertas CCTV / ADAS"], "valoraciones": {"Exceso de Velocidad": "A mejorar", "Alertas CCTV / ADAS": "Informativo"}, "desarrollo": "Se le muestra el vídeo al conductor del exceso de velocidad reducida el día 15/6/26, en la zona de RAO12 y RN18.\nEl conductor indica que reduce la velocidad, pero no lo hace a la velocidad adecuada, creyó que iba a la velocidad correcta para dicho cruce, generando la alerta. No controla de manera adecuada la velocidad.\nSe conversa sobre la forma de controlar la velocidad\nSe lo capacita en zonas de velocidad reducida\nSe lo capacita en Reglas de oro\nSe lo capacita en Reglas para salvar vidas", "firma_code": "cfe2aa67-a514-4563-a308-57b8a67c3d5b", "facilitadores": ["Santillan Lorenzo", "Toso Federico"]}, {"id": 64, "fecha": "2026-06-26", "conductor": "Pedro Ledda", "tema": "Feedback Alertas CCTV", "categorias": ["Alertas CCTV / ADAS"], "valoraciones": {"Alertas CCTV / ADAS": "A mejorar"}, "desarrollo": "- Se le muestra la información de las alertas de colisión de CCTV.\n- En lo que va de junio, es el conductor que registra más alertas (15).\n- Se evidencia que hay 10 alertas en 2 minutos el día 11/6, en un intento de maniobra de sobrepaso.\n- Se conversa con el conductor la importancia de mantener una correcta distancia de seguimiento.\n- Se refuerzan las reglas de oro y reglas para salvar vidas.", "firma_code": "c6a34d92-5e3c-4a02-be71-2ead71597811", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 65, "fecha": "2026-06-26", "conductor": "Pablo Cannatella", "tema": "Feedback Plan de Viaje - Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Aceptable", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "PLAN DE VIAJE\n- Se revisa la información de los planes de viaje, evidenciando que en lo que va de junio registra 76% de cumplimiento. Se le indica al conductor que si bien es un número aceptable, venía de un 92% de cumplimiento en Mayo.\n- se conversa con el conductor sobre mejorar la justificación de los planes de viaje, detallando en los comentarios los motivos de incumplimiento, expresándole también la necesidad de no modificar lo planificado si no es por fuerza mayor, y agregar al plan todas las paradas que se vaya a realizar.\n- Se refuerza Plan de viaje y hoja de Ruta\n\nALERTAS CCTV \n- Se revisa con el conductor la información de las alertas cctv, donde se evidencia que registra 8 alertas en lo que va de junio. Si bien al lo largo del año, es uno de los conductores que menos alertas genero (1.4%), en lo que va de junio, registro si número más alto (8), lo que representa un 7% del total de alertas del mes.\n- Se conversa con el conductor la importancia de mantener siempre una distancia correcta.\n\n- Se repasan Reglas de Oro y 12 reglas para salvar vidas.", "firma_code": "16789882-a869-4897-a640-39794f594b6c", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 66, "fecha": "2026-06-29", "conductor": "Martin Romano", "tema": "Feedback Alertas CCTV", "categorias": ["Alertas CCTV / ADAS"], "valoraciones": {"Alertas CCTV / ADAS": "A mejorar"}, "desarrollo": "- Se le muestra al conductor las alertas de CCTV de junio. Si bien no es de los conductores que acumula más alertas en el año, en junio esta cuarto (8%) con 12 alertas.  Se observa que hasta el momento el 50% están desestimadas. \n- el conductor indica que las alertas se dan cuando hace maniobras de sobrepaso, para poder ejecutar la maniobra.\n- se conversa sobre la importancia de mantener una distancia adecuada para evitar cualquier tipo de riesgo, aún en maniobras de sobrepaso.\n- se repasan Reglas de oro y 12 reglas para salvar vidas", "firma_code": "e7cbb593-8d61-436b-b583-37d38c2cc65d", "facilitadores": ["Federico Toso", "Lorenzo Santillan"]}, {"id": 74, "fecha": "2026-07-01", "conductor": "Jorge Manzano", "tema": "Feedback Plan de Viaje - Feedback Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Optimo", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "- Se le indica al conductor que viene teniendo un excelente desempeño tanto en plan de viaje (primer lugar en junio), como con las alertas cctv, que si bien tuvo 12 en marzo y 9 en abril, en mayo solo 1, y en junio 2 ( alertas generadas)\n- se conversa sobre la importancia de mantener este desempeño.", "firma_code": "d7cf8e5b-5b1e-4e4d-9a44-c39a48f9e0c5", "facilitadores": ["Lorenzo Santillan", "Pablo Valdez", "Federico Toso"]}, {"id": 75, "fecha": "2026-07-01", "conductor": "Pablo Cannatella", "tema": "Feedback Plan de viaje - Feedback Alertas CCTV", "categorias": ["Plan de Viaje", "Alertas CCTV / ADAS"], "valoraciones": {"Plan de Viaje": "Debe mejorar", "Alertas CCTV / ADAS": "Destacable"}, "desarrollo": "FEEDBACK PLAN DE VIAJE\n- se le muestra al conductor que durante el mes de junio registro un 71% de cumplimiento, habiendo registrado 92% en mayo. \n- El conductor indica que a veces realiza paradas sanitarias, da el ejemplo de que en uno de los viajes hace una parada en desaguadero , por ese motivo. \n- se le indica la importancia de colocar en los comentarios el mayor detalle posible cuando no se cumple un plan de viaje.\n- Se conversa sobre la importancia de cumplir el plan de viaje , sin modificarlo por motivos que no sean de fuerza mayor.\n\n- se capacita al conductor en Plan de Viaje \n- se refuerzan reglas de oro y reglas para salvar vidas.\n\nFEEDBACK ALERTAS CCTV \n- Se le indica al conductor que tiene buen desempeño con respecto a estas alertas, registrando un 1% del total en lo que va del año.", "firma_code": "899ffd08-2093-472f-9236-7999a753aa66", "facilitadores": ["Lorenzo Santillan"]}, {"id": 76, "fecha": "2026-07-02", "conductor": "Ariel Digregorio", "tema": "Feedback y refuerzo de capacitación en planes de viaje, hojas de ruta y generación de proactivas", "categorias": ["Plan de Viaje"], "valoraciones": {"Plan de Viaje": "Informativo"}, "desarrollo": "Se refuerza capacitación con el conductor de la crea ion de Proactivas, ingreso a hojas de rutas de puntos de descarga y elaborscion de planes de viaje.", "firma_code": "31e003e6-fb4e-40a1-aff1-0b66e78e24a4", "facilitadores": ["Pablo Valdez", "Lorenzo Santillan"]}], "conductores": ["Andres Murcia", "Ariel Digregorio", "Diego Figueres", "Diego Flores", "Diego Pavoni", "Gustavo Solis", "Joaquin Pereyra", "Jorge Manzano", "Jorge Mercau", "Jose Luis Campos", "Jose Luis Molina", "Jose Zalazar", "Julio Orozco", "Leandro Avila", "Luis Martinez", "Martin Romano", "Miguel Coronel", "Oscar Gorgon", "Pablo Cannatella", "Pedro Ledda", "Ricardo Toledo", "Ruben Pelayes", "Sebastian Lucesole"], "categorias": ["Alertas CCTV / ADAS", "Auditoria de Descarga", "Checklist / Control Diario de Unidad", "Consumo de Sustancias", "Control en Ruta", "Exceso de Velocidad", "Incidentes y Maniobras Inseguras", "Jornada Laboral / Horas de Conduccion", "Plan de Viaje"]}
+</script>
+<script>
+const RAW = JSON.parse(document.getElementById('data-json').textContent);
+let ACTAS_ALL = RAW.actas.map(a=>({...a}));
+let CONDUCTORES_ALL = [...RAW.conductores];
+
+const CAT_META = {
+  "Exceso de Velocidad":                     { short:"Velocidad",      cls:"a"  },
+  "Plan de Viaje":                           { short:"Plan de Viaje",  cls:"b"  },
+  "Alertas CCTV / ADAS":                     { short:"CCTV / ADAS",    cls:"t"  },
+  "Control en Ruta":                         { short:"Control en Ruta",cls:"p"  },
+  "Auditoria de Descarga":                   { short:"Aud. Descarga",  cls:"pk" },
+  "Jornada Laboral / Horas de Conduccion":   { short:"Jornada",        cls:"o"  },
+  "Checklist / Control Diario de Unidad":    { short:"Checklist",      cls:"gy" },
+  "Incidentes y Maniobras Inseguras":        { short:"Incidentes",     cls:"r"  },
+  "Consumo de Sustancias":                   { short:"Sustancias",     cls:"cr" },
+  "Otros / Capacitacion General":            { short:"Otros",          cls:"gy" }
+};
+const CAT_ORDER = Object.keys(CAT_META);
+const VAL_META = {
+  "Optimo":                { cls:"g",  icon:"✓", bucket:"positivo",  label:"Óptimo" },
+  "Destacable":            { cls:"g",  icon:"✓", bucket:"positivo",  label:"Destacable" },
+  "Aceptable":             { cls:"t",  icon:"●", bucket:"aceptable", label:"Aceptable" },
+  "Debe mejorar":          { cls:"a",  icon:"△", bucket:"mejorar",   label:"Debe mejorar" },
+  "A mejorar":             { cls:"a",  icon:"△", bucket:"mejorar",   label:"A mejorar" },
+  "No aceptable":          { cls:"r",  icon:"✕", bucket:"critico",   label:"No aceptable" },
+  "A mejorar (critico)":   { cls:"r",  icon:"✕", bucket:"critico",   label:"A mejorar (crítico)" },
+  "Informativo":           { cls:"gy", icon:"·", bucket:"informativo", label:"Informativo" }
+};
+// Fecha a partir de la cual rige el nuevo criterio de Plan de Viaje (resultados de junio 2026 en adelante)
+const PLAN_VIAJE_CUTOVER = '2026-06-01';
+
+let currentView = 'temas';
+let selectedTemas = new Set(CAT_ORDER);
+
+function initials(n){ const p=n.trim().split(/\s+/); return (p[0]?.[0]||'')+(p[p.length-1]?.[0]||''); }
+function fmtDate(d){ if(!d) return '-'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ════════════════════════════════════════════════════════════════════
+// LÓGICA DE PROCESAMIENTO (compartida entre import Excel y alta manual)
+// ════════════════════════════════════════════════════════════════════
+function stripAccentsLower(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function normUp(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z ]/g,' ').replace(/\s+/g,' ').trim().toUpperCase(); }
+function keyOf(s){ return normUp(s).split(' ').filter(Boolean).sort().join(' '); }
+function titleCase(s){ return s.toLowerCase().split(' ').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' '); }
+
+function diceCoef(a,b){
+  if(a===b) return 1;
+  if(a.length<2||b.length<2) return 0;
+  const bigrams = s=>{ const m={}; for(let i=0;i<s.length-1;i++){ const bg=s.substr(i,2); m[bg]=(m[bg]||0)+1; } return m; };
+  const ba=bigrams(a), bb=bigrams(b);
+  let inter=0, ta=0, tb=0;
+  for(const k in ba) ta+=ba[k];
+  for(const k in bb) tb+=bb[k];
+  for(const k in ba) if(bb[k]) inter+=Math.min(ba[k],bb[k]);
+  return tb+ta>0 ? 2*inter/(ta+tb) : 0;
+}
+
+const FACIL_NAMES = ['Federico Toso','Lorenzo Santillan','Pablo Valdez'];
+const FACIL_KEYS = FACIL_NAMES.map(keyOf);
+function isFacil(line){ const k=keyOf(line); return FACIL_KEYS.some(fk=>diceCoef(k,fk)>0.85); }
+
+const CANON_SEED = ["Diego Pavoni","Pablo Cannatella","Pedro Ledda","Jose Luis Campos","Diego Figueres","Jose Zalazar",
+  "Jorge Manzano","Julio Orozco","Leandro Avila","Miguel Coronel","Jorge Mercau","Ariel Digregorio","Jose Luis Molina",
+  "Sebastian Lucesole","Diego Flores","Luis Martinez","Andres Murcia","Ruben Pelayes","Oscar Gorgon","Gustavo Solis",
+  "Martin Romano","Joaquin Pereyra","Ricardo Toledo"];
+
+function canonicalizeName(name, knownList){
+  const k = keyOf(name);
+  let best=null, bestScore=0;
+  knownList.forEach(c=>{ const score=diceCoef(k, keyOf(c)); if(score>bestScore){ bestScore=score; best=c; } });
+  if(best && bestScore>=0.72) return best;
+  return titleCase(normUp(name));
+}
+
+const CATS_JS = [
+  ["Exceso de Velocidad", ["velocidad","km/h","kmh"]],
+  ["Plan de Viaje", ["plan de viaje","planes de viaje","hoja de ruta","hojas de ruta","proactiva"]],
+  ["Alertas CCTV / ADAS", ["cctv","adas","adelantamiento","distancia de seguimiento","alarma"]],
+  ["Control en Ruta", ["control en ruta"]],
+  ["Auditoria de Descarga", ["auditoria de descarga","descarga digital","descarga de combustible"]],
+  ["Jornada Laboral / Horas de Conduccion", ["jornada","conduccion continua"]],
+  ["Checklist / Control Diario de Unidad", ["checklist","check list","control diario"]],
+  ["Incidentes y Maniobras Inseguras", ["incidente","ivm","maniobra insegura","acto inseguro","siniestro","denuncia","manejo imprudente"]],
+  ["Consumo de Sustancias", ["consumo de bebida","alcohol","sustancias"]],
+];
+function categorizeText(text){
+  const t = stripAccentsLower(text);
+  const cats = CATS_JS.filter(([,kws])=>kws.some(kw=>t.includes(kw))).map(([name])=>name);
+  return cats.length ? cats : ["Otros / Capacitacion General"];
+}
+
+function splitSections(text){
+  const lines = String(text||'').split('\n');
+  const sections=[]; let curHeader=null, curLines=[];
+  for(const line of lines){
+    const stripped = line.trim();
+    let isHeader=false;
+    if(stripped){
+      const letters = stripped.replace(/[^A-Za-zÀ-ÿ]/g,'');
+      if(letters.length){
+        const upperCount = (letters.match(/[A-ZÀ-Þ]/g)||[]).length;
+        if(upperCount/letters.length>0.8 && stripped.length>3 && stripped.length<60) isHeader=true;
+      }
+    }
+    if(isHeader){ sections.push([curHeader,curLines]); curHeader=stripped; curLines=[]; }
+    else curLines.push(line);
+  }
+  sections.push([curHeader,curLines]);
+  return sections;
+}
+function sectionTextFor(text, keyword){
+  const secs = splitSections(text);
+  const matched = secs.filter(([h])=>h && stripAccentsLower(h).includes(keyword)).map(([,lines])=>lines.join('\n'));
+  return matched.length ? matched.join(' ') : null;
+}
+function firstPct(text){
+  const m = String(text).match(/(\d{1,3}(?:[.,]\d+)?)\s*%/);
+  if(!m) return null;
+  const v = parseFloat(m[1].replace(',','.'));
+  return isNaN(v) ? null : v;
+}
+function sentimentPlanViaje(tema,desarrollo,fechaStr){
+  const section = sectionTextFor(desarrollo,'plan de viaje');
+  const scope = section || (tema+' '+desarrollo);
+  const pct = firstPct(scope);
+  const nuevoCriterio = !!fechaStr && fechaStr >= PLAN_VIAJE_CUTOVER;
+  if(pct!==null){
+    if(nuevoCriterio){
+      if(pct<65) return 'No aceptable';
+      if(pct<75) return 'Debe mejorar';
+      if(pct<90) return 'Aceptable';
+      return 'Optimo';
+    } else {
+      if(pct>=80) return 'Destacable';
+      if(pct>=60) return 'A mejorar';
+      return 'A mejorar (critico)';
+    }
+  }
+  const t = stripAccentsLower(scope);
+  if(t.includes('excelente desempeno')||t.includes('buen desempeno')) return nuevoCriterio ? 'Optimo' : 'Destacable';
+  return 'Informativo';
+}
+const POS_CCTV=['disminuyo','disminuyendo','bajo nivel','buen desempeno','excelente desempeno','redujo','reduccion','menos alertas'];
+const NEG_CCTV=['incremento','incrementando','aumento','aumentando','mas alertas','viene incrementando','se vienen incrementando','sube','subiendo','numero es alto','numero crudo es alto','registra mas cantidad','es el conductor que registra mas'];
+function sentimentCctv(tema,desarrollo){
+  const section = sectionTextFor(desarrollo,'cctv');
+  const scope = section || (tema+' '+desarrollo);
+  const t = stripAccentsLower(scope);
+  const pos = POS_CCTV.some(k=>t.includes(k));
+  const neg = NEG_CCTV.some(k=>t.includes(k));
+  if(pos && !neg) return 'Destacable';
+  if(neg) return 'A mejorar';
+  return 'Informativo';
+}
+const CRIT_CATS = new Set(["Incidentes y Maniobras Inseguras","Consumo de Sustancias"]);
+const NEG_GEN_CATS = new Set(["Exceso de Velocidad","Jornada Laboral / Horas de Conduccion","Checklist / Control Diario de Unidad","Control en Ruta","Auditoria de Descarga"]);
+function sentimentGeneric(cat){
+  if(CRIT_CATS.has(cat)) return 'A mejorar (critico)';
+  if(NEG_GEN_CATS.has(cat)) return 'A mejorar';
+  return 'Informativo';
+}
+function computeValoraciones(categorias,tema,desarrollo,fechaStr){
+  const out={};
+  categorias.forEach(cat=>{
+    if(cat==='Plan de Viaje') out[cat]=sentimentPlanViaje(tema,desarrollo,fechaStr);
+    else if(cat==='Alertas CCTV / ADAS') out[cat]=sentimentCctv(tema,desarrollo);
+    else out[cat]=sentimentGeneric(cat);
+  });
+  return out;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PERSISTENCIA (localStorage)
+// ════════════════════════════════════════════════════════════════════
+const LS_KEY = 'bitacora_choferes_data_v1';
+function persist(){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify({ actas: ACTAS_ALL, conductores: CONDUCTORES_ALL, savedAt: new Date().toISOString() }));
+  }catch(e){ console.warn('No se pudo guardar en localStorage', e); }
+}
+function loadPersisted(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    const parsed = JSON.parse(raw);
+    if(!parsed.actas || !parsed.conductores) return false;
+    ACTAS_ALL = parsed.actas;
+    CONDUCTORES_ALL = parsed.conductores;
+    const banner = document.getElementById('dataBanner');
+    banner.classList.add('show');
+    document.getElementById('dataBannerText').textContent =
+      `Mostrando una base actualizada por vos en este navegador (guardada el ${new Date(parsed.savedAt).toLocaleString('es-AR')}).`;
+    return true;
+  }catch(e){ return false; }
+}
+function restoreOriginal(){
+  if(!confirm('¿Restaurar los datos originales? Se perderán los cambios guardados en este navegador (podés descargar una copia antes si querés).')) return;
+  localStorage.removeItem(LS_KEY);
+  ACTAS_ALL = RAW.actas.map(a=>({...a}));
+  CONDUCTORES_ALL = [...RAW.conductores];
+  document.getElementById('dataBanner').classList.remove('show');
+  buildConductorSelect(); buildTemaFilter(); renderAll();
+}
+
+// ════════════════════════════════════════════════════════════════════
+// IMPORTAR EXCEL (SheetJS)
+// ════════════════════════════════════════════════════════════════════
+function excelDateToStr(v){
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v === 'number'){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+  }
+  const s = String(v||'').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  // [CAMBIO 10/12/2026] Antes solo aceptaba dd/mm/aaaa; ahora también dd-mm-aaaa (formato presente en la planilla).
+  m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return null;
+}
+
+const EXPECTED_HEADERS = ['Fecha','textArea','Detalle de Temas/Acciones','DESARROLLO','Firmas Participantes'];
+function normHeader(h){ return String(h||'').trim().toLowerCase().replace(/\s+/g,' '); }
+const FIELD_ALIASES = {
+  'Fecha': ['Fecha','fecha','timestamp'],
+  'textArea': ['textArea','Partiipantes','Participantes','participantes'],
+  'Detalle de Temas/Acciones': ['Detalle de Temas/Acciones','Temas','Tema'],
+  'DESARROLLO': ['DESARROLLO','Desarrollo','desarrollo'],
+  'Firmas Participantes': ['Firmas Participantes','firmasParticipantes','Firmas']
+};
+function getField(row, targetKey){
+  const aliases = FIELD_ALIASES[targetKey] || [targetKey];
+  for(const alias of aliases){
+    if(Object.prototype.hasOwnProperty.call(row, alias)) return row[alias];
+    const aliasNorm = normHeader(alias);
+    for(const k in row){ if(normHeader(k)===aliasNorm) return row[k]; }
+  }
+  return undefined;
+}
+
+function processWorkbookRows(rows){
+  const knownDrivers = [...new Set([...CANON_SEED])];
+  const newActas = [];
+  let idCounter = 1;
+  const skipped = { sinTema:0, sinTextArea:0, sinConductor:0, resumen:0 };
+  rows.forEach(row=>{
+    const temaRaw = String(getField(row,'Detalle de Temas/Acciones')||'').trim();
+    if(!temaRaw){ skipped.sinTema++; return; }
+    if(temaRaw.toUpperCase().includes('RESUMEN DE UNIDADES OPERATIVAS')){ skipped.resumen++; return; }
+    const textArea = String(getField(row,'textArea')||'');
+    const lines = textArea.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(!lines.length){ skipped.sinTextArea++; return; }
+    const facilitadores = lines.filter(isFacil);
+    const drivers = lines.filter(l=>!isFacil(l));
+    if(!drivers.length){ skipped.sinConductor++; return; }
+    drivers.forEach(driverRaw=>{
+      const driver = canonicalizeName(driverRaw, knownDrivers);
+      if(!knownDrivers.includes(driver)) knownDrivers.push(driver);
+      const fechaStr = excelDateToStr(getField(row,'Fecha'));
+      const desarrollo = String(getField(row,'DESARROLLO')||'').trim();
+      const firmaCode = String(getField(row,'Firmas Participantes')||'').trim() || null;
+      const categorias = categorizeText(temaRaw);
+      const valoraciones = computeValoraciones(categorias, temaRaw, desarrollo, fechaStr);
+      newActas.push({
+        id: idCounter++, fecha: fechaStr, conductor: driver, tema: temaRaw,
+        categorias, valoraciones, desarrollo, firma_code: firmaCode, facilitadores
+      });
+    });
+  });
+  const detectedHeaders = rows.length ? Object.keys(rows[0]) : [];
+  return { actas: newActas, conductores: [...new Set(newActas.map(a=>a.conductor))].sort(), skipped, detectedHeaders, totalRows: rows.length };
+}
+
+
+function diagnosticMessage(result){
+  if(result.totalRows===0){
+    return 'El archivo/hoja no tiene filas de datos (¿está vacío, o la pestaña es otra?).';
+  }
+  const expected = EXPECTED_HEADERS;
+  const detected = result.detectedHeaders;
+  const missing = expected.filter(h => !(FIELD_ALIASES[h]||[h]).some(alias => detected.some(d=>normHeader(d)===normHeader(alias))));
+  let msg = `No se encontraron actas válidas en ${result.totalRows} fila(s) leídas. `;
+  if(missing.length){
+    msg += `No se detectaron estas columnas esperadas: <b>${missing.join(', ')}</b>. `;
+  }
+  msg += `Columnas detectadas: <span style="font-family:'SF Mono',monospace">${detected.map(h=>escapeHtml(h)).join(' · ') || '(ninguna)'}</span>. `;
+  msg += `Motivos de descarte — sin tema: ${result.skipped.sinTema}, sin participantes: ${result.skipped.sinTextArea}, sin conductor identificable: ${result.skipped.sinConductor}, actas de resumen excluidas: ${result.skipped.resumen}.`;
+  return msg;
+}
+
+async function handleImportFile(file){
+  const statusEl = document.getElementById('importStatus');
+  statusEl.className = 'update-status';
+  statusEl.textContent = 'Procesando archivo...';
+  try{
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type:'array', cellDates:true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval:'' });
+    const result = processWorkbookRows(rows);
+    if(result.actas.length===0){
+      statusEl.className = 'update-status error';
+      statusEl.innerHTML = diagnosticMessage(result);
+      return;
+    }
+    ACTAS_ALL = result.actas;
+    CONDUCTORES_ALL = result.conductores;
+    persist();
+    buildConductorSelect(); buildTemaFilter(); renderAll();
+    document.getElementById('dataBanner').classList.add('show');
+    document.getElementById('dataBannerText').textContent = `Base reemplazada: ${result.actas.length} actas · ${result.conductores.length} conductores (guardado en este navegador).`;
+    statusEl.className = 'update-status ok';
+    statusEl.textContent = `✓ Importadas ${result.actas.length} actas de ${result.conductores.length} conductores.`;
+  }catch(e){
+    console.error(e);
+    statusEl.className = 'update-status error';
+    statusEl.textContent = 'Error al leer el archivo. Verificá que sea un .xlsx válido exportado de MoreApp.';
+  }
+}
+
+document.getElementById('fileInput').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(f){ document.getElementById('fileDropText').textContent = '📄 ' + f.name; handleImportFile(f); }
+});
+const dropEl = document.getElementById('fileDrop');
+['dragover','dragenter'].forEach(evt=>dropEl.addEventListener(evt, e=>{ e.preventDefault(); dropEl.classList.add('drag'); }));
+['dragleave','drop'].forEach(evt=>dropEl.addEventListener(evt, e=>{ e.preventDefault(); dropEl.classList.remove('drag'); }));
+dropEl.addEventListener('drop', e=>{
+  const f = e.dataTransfer.files[0];
+  if(f){ document.getElementById('fileDropText').textContent = '📄 ' + f.name; handleImportFile(f); }
+});
+
+// ════════════════════════════════════════════════════════════════════
+// CONECTAR GOOGLE SHEET EN TIEMPO REAL
+// ════════════════════════════════════════════════════════════════════
+// [CAMBIO 10/12/2026] URL del Web App propio (cuenta de Franco Caneva). Pegar acá la URL /exec después de implementar Code.gs.
+const SHEET_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwSIgHpyqibaMNk7-fVI_4MUNZI8mnvO74fru---mhq4JeZIId7-Qtzod0hgj4gkRfF7w/exec';
+// [CAMBIO 10/12/2026] Antes: 'bitacora_sheet_url'. Se cambia la clave para que los navegadores ignoren la URL del Apps Script anterior.
+const SHEET_URL_KEY = 'bitacora_sheet_url_v2';
+const SHEET_REFRESH_MS = 60000;
+let sheetTimer = null;
+
+function setSheetStatus(type, msg){
+  const dot = document.getElementById('sheetStatusDot');
+  const text = document.getElementById('sheetStatusText');
+  dot.className = 'status-dot' + (type==='ok'?' ok':type==='error'?' error':type==='loading'?' loading':'');
+  text.innerHTML = msg;
+}
+
+async function fetchFromSheet(url, silent){
+  if(!silent) setSheetStatus('loading', 'Conectando...');
+  try{
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const rows = await res.json();
+    // [CAMBIO 10/12/2026] Muestra el error que devuelve el Apps Script (ej. permisos) en lugar de un mensaje genérico.
+    if(rows && rows.error) throw new Error(rows.error);
+    if(!Array.isArray(rows)) throw new Error('Respuesta inesperada (se esperaba un array JSON)');
+    const result = processWorkbookRows(rows);
+    if(result.actas.length===0){
+      setSheetStatus('error', diagnosticMessage(result));
+      return;
+    }
+    ACTAS_ALL = result.actas;
+    CONDUCTORES_ALL = result.conductores;
+    persist();
+    buildConductorSelect(); buildTemaFilter(); renderAll();
+    document.getElementById('dataBanner').classList.add('show');
+    document.getElementById('dataBannerText').textContent = `Conectado a Google Sheets: ${result.actas.length} actas · ${result.conductores.length} conductores.`;
+    setSheetStatus('ok', `Conectado · ${result.actas.length} actas · actualizado ${new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}`);
+  }catch(e){
+    console.error(e);
+    setSheetStatus('error', 'No se pudo conectar. Revisá la URL y que el Apps Script esté implementado como "Cualquiera con el enlace".');
+  }
+}
+
+function connectSheet(url){
+  if(!url) return;
+  localStorage.setItem(SHEET_URL_KEY, url);
+  document.getElementById('btnDisconnectSheet').style.display = 'inline-block';
+  fetchFromSheet(url, false);
+  if(sheetTimer) clearInterval(sheetTimer);
+  sheetTimer = setInterval(()=>fetchFromSheet(url, true), SHEET_REFRESH_MS);
+}
+
+function disconnectSheet(){
+  localStorage.removeItem(SHEET_URL_KEY);
+  if(sheetTimer){ clearInterval(sheetTimer); sheetTimer=null; }
+  document.getElementById('btnDisconnectSheet').style.display = 'none';
+  setSheetStatus('', 'Sin conectar');
+}
+
+// [CAMBIO 10/12/2026] Si no hay URL guardada en el navegador, usa la URL por defecto → conexión automática al abrir.
+const savedSheetUrl = localStorage.getItem(SHEET_URL_KEY) || (SHEET_URL_DEFAULT.startsWith('https://') ? SHEET_URL_DEFAULT : '');
+if(savedSheetUrl){
+  document.getElementById('sheetUrl').value = savedSheetUrl;
+  document.getElementById('btnDisconnectSheet').style.display = 'inline-block';
+  connectSheet(savedSheetUrl);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ALTA MANUAL DE ACTA
+// ════════════════════════════════════════════════════════════════════
+function addManualActa(){
+  const statusEl = document.getElementById('manualStatus');
+  const fecha = document.getElementById('formFecha').value;
+  const conductorRaw = document.getElementById('formConductor').value.trim();
+  const tema = document.getElementById('formTema').value.trim();
+  const desarrollo = document.getElementById('formDesarrollo').value.trim();
+  const firma = document.getElementById('formFirma').value.trim();
+
+  if(!fecha || !conductorRaw || !tema){
+    statusEl.className = 'update-status error';
+    statusEl.textContent = 'Completá al menos fecha, conductor y tema.';
+    return;
+  }
+  const conductor = canonicalizeName(conductorRaw, [...CANON_SEED, ...CONDUCTORES_ALL]);
+  if(!CONDUCTORES_ALL.includes(conductor)) CONDUCTORES_ALL = [...CONDUCTORES_ALL, conductor].sort();
+  const categorias = categorizeText(tema);
+  const valoraciones = computeValoraciones(categorias, tema, desarrollo, fecha);
+  const nextId = Math.max(0, ...ACTAS_ALL.map(a=>a.id)) + 1;
+  ACTAS_ALL = [...ACTAS_ALL, {
+    id: nextId, fecha, conductor, tema, categorias, valoraciones, desarrollo,
+    firma_code: firma || null, facilitadores: []
+  }];
+  persist();
+  buildConductorSelect(); buildTemaFilter(); renderAll();
+  document.getElementById('dataBanner').classList.add('show');
+  document.getElementById('dataBannerText').textContent = `Acta agregada manualmente (guardado en este navegador).`;
+  statusEl.className = 'update-status ok';
+  statusEl.textContent = `✓ Acta agregada para ${conductor}, categorizada como: ${categorias.join(', ')}.`;
+  ['formFecha','formConductor','formTema','formDesarrollo','formFirma'].forEach(id=>document.getElementById(id).value='');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// EXPORTAR
+// ════════════════════════════════════════════════════════════════════
+function exportCurrentXlsx(){
+  const rows = ACTAS_ALL.map(a=>({
+    'Fecha': a.fecha,
+    'textArea': [...(a.facilitadores||[]), a.conductor].join('\n'),
+    'Detalle de Temas/Acciones': a.tema,
+    'DESARROLLO': a.desarrollo,
+    'Firmas Participantes': a.firma_code || ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Actas');
+  // [CAMBIO 10/12/2026] Antes: 'Bitacora_Actas_Actualizada.xlsx'
+  XLSX.writeFile(wb, 'Meeting_Manager_Actas.xlsx');
+}
+
+function scrollToUpdatePanel(){
+  const body = document.getElementById('updateBody');
+  const header = document.getElementById('updateToggle');
+  if(!body.classList.contains('open')) togglePanel('update');
+  document.getElementById('updatePanel').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PANELES COLAPSABLES
+// ════════════════════════════════════════════════════════════════════
+function togglePanel(which){
+  const headerId = which==='update' ? 'updateToggle' : 'kpi-filter-toggle';
+  const bodyId = which==='update' ? 'updateBody' : 'kpi-filter-body';
+  document.getElementById(headerId).classList.toggle('open');
+  document.getElementById(bodyId).classList.toggle('open');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// FILTRO GLOBAL (aplica a KPIs y ambas vistas)
+// ════════════════════════════════════════════════════════════════════
+function getFilteredActas(){
+  const q = document.getElementById('search-input').value.toLowerCase().trim();
+  const cond = document.getElementById('filter-conductor').value;
+  const val = document.getElementById('filter-valoracion').value;
+  const desde = document.getElementById('filter-desde').value;
+  const hasta = document.getElementById('filter-hasta').value;
+  return ACTAS_ALL.filter(a=>{
+    if(!a.categorias.some(c=>selectedTemas.has(c))) return false;
+    if(cond && a.conductor!==cond) return false;
+    if(val){
+      const matchVal = a.categorias.some(c=> selectedTemas.has(c) && VAL_META[a.valoraciones[c]] && VAL_META[a.valoraciones[c]].bucket===val );
+      if(!matchVal) return false;
+    }
+    if(desde && a.fecha < desde) return false;
+    if(hasta && a.fecha > hasta) return false;
+    if(q){
+      const hay = (a.tema+' '+a.desarrollo+' '+a.conductor).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// GRÁFICO: REUNIONES POR MES, APILADO POR CONDUCTOR
+// ════════════════════════════════════════════════════════════════════
+let chartRefuerzo = '';
+function setChartRefuerzo(val, el){
+  chartRefuerzo = val;
+  document.querySelectorAll('#chartCard .chip-toggle').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderChart();
+}
+
+function actaOverallBucket(a){
+  const cats = a.categorias.filter(c=>selectedTemas.has(c));
+  const buckets = cats.map(c=> (VAL_META[a.valoraciones[c]]||VAL_META['Informativo']).bucket );
+  if(buckets.includes('critico')) return 'negativo';
+  if(buckets.includes('mejorar')) return 'negativo';
+  if(buckets.includes('positivo')||buckets.includes('aceptable')) return 'positivo';
+  return 'informativo';
+}
+
+function getChartActas(){
+  let list = getFilteredActas();
+  if(chartRefuerzo){
+    list = list.filter(a=> actaOverallBucket(a) === chartRefuerzo);
+  }
+  return list;
+}
+
+const MONTH_NAMES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function monthLabel(key){ const [y,m]=key.split('-'); return `${MONTH_NAMES[parseInt(m,10)-1]} ${y.slice(2)}`; }
+
+const CHART_PASTELS = [
+  '#93c5fd','#f9a8d4','#5eead4','#fde68a','#c4b5fd','#fca5a5','#a7f3d0','#fdba74',
+  '#bae6fd','#fbcfe8','#d9f99d','#fed7aa','#ddd6fe','#99f6e4','#fecaca','#bbf7d0',
+  '#fcd34d','#cbd5e1','#f0abfc','#7dd3fc'
+];
+const conductorColorCache = {};
+function colorForConductor(name){
+  if(conductorColorCache[name]) return conductorColorCache[name];
+  const allNames = [...CONDUCTORES_ALL].sort();
+  const idx = allNames.indexOf(name);
+  const color = CHART_PASTELS[(idx>=0?idx:0) % CHART_PASTELS.length];
+  conductorColorCache[name] = color;
+  return color;
+}
+
+function monthRange(mk){
+  const [y,m] = mk.split('-');
+  const desde = `${y}-${m}-01`;
+  const lastDay = new Date(parseInt(y,10), parseInt(m,10), 0).getDate();
+  const hasta = `${y}-${m}-${String(lastDay).padStart(2,'0')}`;
+  return {desde, hasta};
+}
+
+function chartFilterByConductor(cond){
+  const sel = document.getElementById('filter-conductor');
+  sel.value = (sel.value===cond) ? '' : cond;
+  applyFilters();
+}
+function chartFilterByMonth(mk){
+  const {desde, hasta} = monthRange(mk);
+  const dEl = document.getElementById('filter-desde'), hEl = document.getElementById('filter-hasta');
+  if(dEl.value===desde && hEl.value===hasta){ dEl.value=''; hEl.value=''; }
+  else { dEl.value = desde; hEl.value = hasta; }
+  applyFilters();
+}
+
+function renderChart(){
+  const wrap = document.getElementById('chartWrap');
+  const list = getChartActas();
+  if(list.length===0){
+    wrap.innerHTML = '<div style="text-align:center;padding:30px;color:#9ca3af;font-size:12px;">No hay actas para graficar con estos filtros.</div>';
+    return;
+  }
+
+  const monthMap = {};
+  list.forEach(a=>{
+    if(!a.fecha) return;
+    const mk = a.fecha.slice(0,7);
+    if(!monthMap[mk]) monthMap[mk] = {};
+    monthMap[mk][a.conductor] = (monthMap[mk][a.conductor]||0)+1;
+  });
+  const months = Object.keys(monthMap).sort();
+  if(months.length===0){
+    wrap.innerHTML = '<div style="text-align:center;padding:30px;color:#9ca3af;font-size:12px;">No hay actas con fecha para graficar.</div>';
+    return;
+  }
+
+  const condTotals = {};
+  list.forEach(a=>{ condTotals[a.conductor] = (condTotals[a.conductor]||0)+1; });
+  const conductores = Object.keys(condTotals).sort((a,b)=>condTotals[b]-condTotals[a]);
+
+  const maxTotal = Math.max(...months.map(mk => Object.values(monthMap[mk]).reduce((s,v)=>s+v,0)));
+  const barW = 34, gap = 18, plotH = 240, leftPad = 14, topPad = 26, bottomPad = 44;
+  const plotW = months.length*(barW+gap);
+  const svgW = plotW + leftPad + 14;
+  const svgH = plotH + topPad + bottomPad;
+
+  const activeCond = document.getElementById('filter-conductor').value;
+
+  let barsSvg = '';
+  months.forEach((mk, i)=>{
+    const x = leftPad + i*(barW+gap);
+    const data = monthMap[mk];
+    const total = Object.values(data).reduce((s,v)=>s+v,0);
+    const {desde:mDesde, hasta:mHasta} = monthRange(mk);
+    const isMonthActive = document.getElementById('filter-desde').value===mDesde && document.getElementById('filter-hasta').value===mHasta;
+
+    // hit-area invisible para click en todo el mes
+    barsSvg += `<rect class="chart-month-hit" data-month="${mk}" x="${x-gap/2}" y="${topPad}" width="${barW+gap}" height="${plotH}" fill="${isMonthActive?'rgba(26,26,26,.04)':'transparent'}" style="cursor:pointer"></rect>`;
+
+    let yCursor = topPad + plotH;
+    conductores.forEach(cond=>{
+      const v = data[cond] || 0;
+      if(v===0) return;
+      const h = (v/maxTotal)*plotH;
+      yCursor -= h;
+      const dimmed = activeCond && activeCond!==cond;
+      barsSvg += `<rect class="chart-bar-seg" data-conductor="${escapeHtml(cond)}" x="${x}" y="${yCursor}" width="${barW}" height="${h}" rx="2" fill="${colorForConductor(cond)}" opacity="${dimmed?0.3:1}" style="cursor:pointer"><title>${cond}: ${v} acta${v!==1?'s':''} en ${monthLabel(mk)}</title></rect>`;
+    });
+    barsSvg += `<text x="${x+barW/2}" y="${topPad+plotH-((total/maxTotal)*plotH)-6}" text-anchor="middle" class="chart-total-text">${total}</text>`;
+    barsSvg += `<text x="${x+barW/2}" y="${topPad+plotH+16}" text-anchor="middle" class="chart-axis-text" data-month="${mk}" style="cursor:pointer; ${isMonthActive?'font-weight:700;fill:#1a1a1a;':''}" transform="rotate(-32 ${x+barW/2} ${topPad+plotH+16})">${monthLabel(mk)}</text>`;
+  });
+
+  const legend = conductores.map(c=>`
+    <div class="chart-legend-item" data-conductor="${escapeHtml(c)}" style="cursor:pointer; ${activeCond && activeCond!==c ? 'opacity:.4;' : ''}">
+      <span class="chart-legend-dot" style="background:${colorForConductor(c)}"></span>${c} <span style="color:#bbb">(${condTotals[c]})</span>
+    </div>
+  `).join('');
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" style="display:block; max-width:100%;">
+      ${barsSvg}
+    </svg>
+    <div style="display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:14px; padding-top:12px; border-top:1px solid #f0f0ec;">${legend}</div>
+  `;
+
+  wrap.querySelectorAll('.chart-bar-seg').forEach(el=>{
+    el.addEventListener('click', ()=> chartFilterByConductor(el.dataset.conductor));
+  });
+  wrap.querySelectorAll('.chart-month-hit, text[data-month]').forEach(el=>{
+    el.addEventListener('click', ()=> chartFilterByMonth(el.dataset.month));
+  });
+  wrap.querySelectorAll('.chart-legend-item').forEach(el=>{
+    el.addEventListener('click', ()=> chartFilterByConductor(el.dataset.conductor));
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// FILTRO DE TEMAS (checkboxes)
+// ════════════════════════════════════════════════════════════════════
+function buildTemaFilter(){
+  const container = document.getElementById('tema-checkboxes');
+  container.innerHTML = '';
+  CAT_ORDER.forEach(cat=>{
+    const meta = CAT_META[cat];
+    const item = document.createElement('label');
+    item.className = 'tema-checkbox-item' + (selectedTemas.has(cat)?' checked':'');
+    item.innerHTML = `
+      <input type="checkbox" ${selectedTemas.has(cat)?'checked':''} onchange="toggleTema('${cat.replace(/'/g,"\\'")}', this)">
+      <span class="tema-checkbox-label"><span class="chip chip-${meta.cls}" style="padding:1px 7px"><span class="dot" style="background:currentColor;opacity:.5"></span></span>${cat}</span>`;
+    container.appendChild(item);
+  });
+  updateTemaBadge();
+}
+function toggleTema(cat, cb){
+  if(cb.checked) selectedTemas.add(cat); else selectedTemas.delete(cat);
+  cb.closest('.tema-checkbox-item').classList.toggle('checked', cb.checked);
+  updateTemaBadge(); renderAll();
+}
+function selAllTemas(val){
+  document.querySelectorAll('#tema-checkboxes input[type=checkbox]').forEach(cb=>{
+    cb.checked = val;
+    cb.closest('.tema-checkbox-item').classList.toggle('checked', val);
+  });
+  selectedTemas = val ? new Set(CAT_ORDER) : new Set();
+  updateTemaBadge(); renderAll();
+}
+function updateTemaBadge(){
+  const n = selectedTemas.size, total = CAT_ORDER.length;
+  document.getElementById('kpi-filter-badge').textContent = `${n} / ${total}`;
+  document.getElementById('kpi-filter-sel-count').textContent =
+    n===total ? 'Todos los temas' : n===0 ? 'Ningún tema seleccionado' : `${n} tema${n!==1?'s':''} seleccionado${n!==1?'s':''}`;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// KPIs
+// ════════════════════════════════════════════════════════════════════
+function updateKPIs(){
+  const list = getFilteredActas();
+  document.getElementById('kpi-total-actas').textContent = list.length;
+  document.getElementById('kpi-sub-actas').textContent = `${new Set(list.map(a=>a.conductor)).size} conductores involucrados`;
+
+  const catCount = {};
+  list.forEach(a=>a.categorias.forEach(c=>{ if(selectedTemas.has(c)) catCount[c]=(catCount[c]||0)+1; }));
+  const topCatEntry = Object.entries(catCount).sort((a,b)=>b[1]-a[1])[0];
+  if(topCatEntry){
+    document.getElementById('kpi-top-tema').textContent = CAT_META[topCatEntry[0]].short;
+    const pct = list.length ? Math.round(topCatEntry[1]/list.length*100) : 0;
+    document.getElementById('kpi-sub-tema').textContent = `${topCatEntry[1]} actas (${pct}%)`;
+    document.getElementById('prog-tema').style.width = pct+'%';
+  } else {
+    document.getElementById('kpi-top-tema').textContent = '—';
+    document.getElementById('kpi-sub-tema').textContent = 'sin datos';
+    document.getElementById('prog-tema').style.width = '0%';
+  }
+
+  let vg=0,vacc=0,va=0,vr=0,vgy=0,vTotal=0;
+  list.forEach(a=>a.categorias.forEach(c=>{
+    if(!selectedTemas.has(c)) return;
+    vTotal++;
+    const meta = VAL_META[a.valoraciones[c]] || VAL_META['Informativo'];
+    if(meta.bucket==='positivo') vg++;
+    else if(meta.bucket==='aceptable') vacc++;
+    else if(meta.bucket==='mejorar') va++;
+    else if(meta.bucket==='critico') vr++;
+    else vgy++;
+  }));
+  document.getElementById('kpi-val-ratio').textContent = vTotal ? `${vg+vacc} / ${va+vr}` : '—';
+  document.getElementById('kpi-sub-val').textContent = vTotal ? `positivo+aceptable vs a mejorar+crítico (de ${vTotal} valoraciones)` : 'sin datos';
+  document.getElementById('prog-val-g').style.width = vTotal ? ((vg+vacc)/vTotal*100)+'%' : '0%';
+  document.getElementById('prog-val-a').style.width = vTotal ? (va/vTotal*100)+'%' : '0%';
+  document.getElementById('prog-val-r').style.width = vTotal ? (vr/vTotal*100)+'%' : '0%';
+  document.getElementById('prog-val-gy').style.width = vTotal ? (vgy/vTotal*100)+'%' : '0%';
+
+  const fechas = ACTAS_ALL.map(a=>a.fecha).filter(Boolean).sort();
+  document.getElementById('meta-periodo').textContent = fechas.length ? `${fmtDate(fechas[0])} — ${fmtDate(fechas[fechas.length-1])}` : '—';
+  document.getElementById('meta-total').textContent = ACTAS_ALL.length + ' actas';
+  document.getElementById('meta-conductores').textContent = CONDUCTORES_ALL.length + ' conductores';
+}
+
+// ════════════════════════════════════════════════════════════════════
+// FILA DE ACTA + DETALLE (reutilizada en ambas vistas) — sin IDs duplicados
+// ════════════════════════════════════════════════════════════════════
+function chipsForActa(a){
+  return a.categorias.map(c=>{
+    const m = CAT_META[c];
+    const val = a.valoraciones[c];
+    const vm = VAL_META[val] || VAL_META['Informativo'];
+    return `<span class="chip chip-${m.cls}"><span class="dot d-${m.cls}"></span>${m.short}<b class="val-icon val-icon-${vm.cls}" title="${val}">${vm.icon}</b></span>`;
+  }).join(' ');
+}
+
+function actaRowHTML(a, opts){
+  opts = opts || {};
+  const chips = chipsForActa(a);
+  const facil = (a.facilitadores && a.facilitadores.length) ? a.facilitadores.join(', ') : '-';
+  const primaryCat = a.categorias[0];
+  const meta = CAT_META[primaryCat] || CAT_META["Otros / Capacitacion General"];
+  return `
+    <div class="acta-row" onclick="toggleRow(this)">
+      <span class="ar-chevron">▶</span>
+      <span class="ar-dot d-${meta.cls}"></span>
+      <span class="ar-date">${fmtDate(a.fecha)}</span>
+      ${opts.showName!==false ? `<span class="ar-name">${a.conductor}</span>` : ''}
+      <span class="ar-tema">${escapeHtml(a.tema)}</span>
+      <span style="display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0">${chips}</span>
+    </div>
+    <div class="acta-detail">
+      <h4>Tema (texto original del acta)</h4>
+      <div class="tema-full">${escapeHtml(a.tema)}</div>
+      <h4>Desarrollo</h4>
+      <div class="desarrollo">${escapeHtml(a.desarrollo || 'Sin contenido registrado.')}</div>
+      <div class="meta-row">
+        <div class="meta-item"><b>Fecha:</b> ${fmtDate(a.fecha)}</div>
+        <div class="meta-item"><b>Conductor:</b> ${a.conductor}</div>
+        <div class="meta-item"><b>Charla dada por:</b> ${facil}</div>
+        <div class="meta-item"><b>Cód. firma:</b> <span class="firma-code" title="Referencia interna de MoreApp, no reconstruible como imagen">${a.firma_code || '-'}</span></div>
+      </div>
+    </div>`;
+}
+function toggleRow(rowEl){
+  rowEl.classList.toggle('open');
+  const detail = rowEl.nextElementSibling;
+  if(detail && detail.classList.contains('acta-detail')) detail.classList.toggle('open');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// VISTA POR TEMA
+// ════════════════════════════════════════════════════════════════════
+function renderTemas(){
+  const container = document.getElementById('view-temas');
+  const list = getFilteredActas();
+  const byCat = {};
+  CAT_ORDER.forEach(c=>byCat[c]=[]);
+  list.forEach(a=> a.categorias.forEach(c=>{ if(selectedTemas.has(c)) byCat[c].push(a); }) );
+
+  const cats = CAT_ORDER.filter(c=>selectedTemas.has(c)).sort((a,b)=>byCat[b].length-byCat[a].length);
+  container.innerHTML = '';
+  const maxCount = Math.max(1, ...cats.map(c=>byCat[c].length));
+
+  cats.forEach((cat, idx)=>{
+    const actas = [...byCat[cat]].sort((a,b)=> (b.fecha||'').localeCompare(a.fecha||''));
+    if(actas.length===0) return;
+    const meta = CAT_META[cat];
+    const nConductores = new Set(actas.map(a=>a.conductor)).size;
+    const ultima = actas.reduce((m,a)=> (a.fecha>m?a.fecha:m), actas[0].fecha);
+    const pct = Math.round(actas.length/maxCount*100);
+
+    let vg=0,vacc=0,va=0,vr=0,vgy=0;
+    actas.forEach(a=>{
+      const meta2 = VAL_META[a.valoraciones[cat]] || VAL_META['Informativo'];
+      if(meta2.bucket==='positivo') vg++;
+      else if(meta2.bucket==='aceptable') vacc++;
+      else if(meta2.bucket==='mejorar') va++;
+      else if(meta2.bucket==='critico') vr++;
+      else vgy++;
+    });
+    const vTotal = actas.length;
+
+    const card = document.createElement('div');
+    card.className = 'tema-card';
+    card.innerHTML = `
+      <div class="tema-head" onclick="this.closest('.tema-card').classList.toggle('open')">
+        <span class="tema-idx">${String(idx+1).padStart(2,'0')}</span>
+        <div class="tema-title-wrap">
+          <h3><span class="chip chip-${meta.cls}"><span class="dot d-${meta.cls}"></span>${meta.short}</span> ${cat}</h3>
+          <small>${actas.length} acta${actas.length!==1?'s':''} · ${nConductores} conductor${nConductores!==1?'es':''} distinto${nConductores!==1?'s':''}</small>
+        </div>
+        <span class="tema-chevron">▾</span>
+      </div>
+      <div class="tema-metrics">
+        <div class="cm-item">
+          <div class="cm-label">Actas</div>
+          <div class="cm-value" style="color:#1a1a1a">${actas.length}</div>
+          <div class="cm-bar"><div class="cm-bar-fill" style="width:${pct}%;background:#1a1a1a"></div></div>
+        </div>
+        <div class="cm-sep"></div>
+        <div class="cm-item">
+          <div class="cm-label">Conductores</div>
+          <div class="cm-value" style="color:#1D9E75">${nConductores}</div>
+          <div class="cm-bar"><div class="cm-bar-fill" style="width:${Math.round(nConductores/Math.max(1,CONDUCTORES_ALL.length)*100)}%;background:#1D9E75"></div></div>
+        </div>
+        <div class="cm-sep"></div>
+        <div class="cm-item" style="min-width:120px">
+          <div class="cm-label">Valoración</div>
+          <div class="cm-value" style="font-size:13px;color:#555">${vg+vacc} ✓ · ${va+vr} △</div>
+          <div class="cm-bar">
+            <div class="cm-bar-fill" style="width:${vg/vTotal*100}%;background:#1D9E75"></div>
+            <div class="cm-bar-fill" style="width:${vacc/vTotal*100}%;background:#0f766e"></div>
+            <div class="cm-bar-fill" style="width:${va/vTotal*100}%;background:#EF9F27"></div>
+            <div class="cm-bar-fill" style="width:${vr/vTotal*100}%;background:#C00000"></div>
+            <div class="cm-bar-fill" style="width:${vgy/vTotal*100}%;background:#cbd5e1"></div>
+          </div>
+        </div>
+        <div class="cm-sep"></div>
+        <div class="cm-item">
+          <div class="cm-label">Última charla</div>
+          <div class="cm-value" style="font-size:13px;color:#555">${fmtDate(ultima)}</div>
+        </div>
+      </div>
+      <div class="tema-body">
+        ${actas.map(a=>actaRowHTML(a,{showName:true})).join('')}
+      </div>`;
+    container.appendChild(card);
+  });
+
+  if(container.innerHTML===''){
+    container.innerHTML = '<div class="empty-state" style="display:block">No hay actas para los temas / filtros seleccionados.</div>';
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// VISTA POR CONDUCTOR
+// ════════════════════════════════════════════════════════════════════
+function renderConductores(){
+  const container = document.getElementById('view-conductores');
+  const list = getFilteredActas();
+  const byCond = {};
+  CONDUCTORES_ALL.forEach(c=>byCond[c]=[]);
+  list.forEach(a=>{ if(byCond[a.conductor]) byCond[a.conductor].push(a); });
+
+  const conds = [...CONDUCTORES_ALL].sort((a,b)=>byCond[b].length-byCond[a].length);
+  container.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'cond-grid';
+
+  const hasActiveFilter = document.getElementById('search-input').value || document.getElementById('filter-conductor').value || document.getElementById('filter-valoracion').value || document.getElementById('filter-desde').value || document.getElementById('filter-hasta').value || selectedTemas.size!==CAT_ORDER.length;
+
+  conds.forEach(nombre=>{
+    const actas = [...byCond[nombre]].sort((a,b)=> (b.fecha||'').localeCompare(a.fecha||''));
+    if(actas.length===0 && hasActiveFilter) return;
+
+    const catCount = {};
+    actas.forEach(a=>a.categorias.forEach(c=>{ if(selectedTemas.has(c)) catCount[c]=(catCount[c]||0)+1; }));
+    const chips = Object.entries(catCount).sort((a,b)=>b[1]-a[1]).map(([c,n])=>{
+      const m = CAT_META[c];
+      return `<span class="chip chip-${m.cls}"><span class="dot d-${m.cls}"></span>${m.short} · ${n}</span>`;
+    }).join('');
+
+    const maxActas = Math.max(1, ...CONDUCTORES_ALL.map(c=>byCond[c].length));
+    const pct = Math.round(actas.length/maxActas*100);
+    const progColor = pct>=66?'#1D9E75':pct>=33?'#EF9F27':'#C00000';
+
+    const card = document.createElement('div');
+    card.className = 'cond-card';
+    card.innerHTML = `
+      <div class="cond-head">
+        <div class="cond-avatar">${initials(nombre)}</div>
+        <div style="flex:1">
+          <div class="cond-name">${nombre} <span style="font-weight:400;color:#9ca3af;font-size:11px">· ${actas.length} acta${actas.length!==1?'s':''}</span></div>
+          <div class="cond-chips">${chips || '<span style="color:#ccc;font-size:11px">sin actas en el filtro actual</span>'}</div>
+          <div class="prog-wrap" style="margin-top:6px"><div class="prog-fill" style="background:${progColor};width:${pct}%"></div></div>
+        </div>
+      </div>
+      <div class="cond-body">
+        ${actas.map(a=>actaRowHTML(a,{showName:false})).join('')}
+      </div>`;
+    grid.appendChild(card);
+  });
+  container.appendChild(grid);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// FILTROS (búsqueda, conductor, valoración, fechas)
+// ════════════════════════════════════════════════════════════════════
+function buildConductorSelect(){
+  const sel = document.getElementById('filter-conductor');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todos los conductores</option>' + CONDUCTORES_ALL.map(c=>`<option value="${c}">${c}</option>`).join('');
+  sel.value = CONDUCTORES_ALL.includes(cur) ? cur : '';
+  const dl = document.getElementById('condList');
+  dl.innerHTML = CONDUCTORES_ALL.map(c=>`<option value="${c}">`).join('');
+}
+function applyFilters(){ renderAll(); }
+function clearFilters(){
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-conductor').value = '';
+  document.getElementById('filter-valoracion').value = '';
+  document.getElementById('filter-desde').value = '';
+  document.getElementById('filter-hasta').value = '';
+  selAllTemas(true);
+}
+document.getElementById('search-input').addEventListener('input', applyFilters);
+
+function updateFilterCount(){
+  const list = getFilteredActas();
+  const q = document.getElementById('search-input').value;
+  const cond = document.getElementById('filter-conductor').value;
+  const val = document.getElementById('filter-valoracion').value;
+  const desde = document.getElementById('filter-desde').value;
+  const hasta = document.getElementById('filter-hasta').value;
+  const active = q || cond || val || desde || hasta || selectedTemas.size!==CAT_ORDER.length;
+  document.getElementById('filter-count').textContent = active ? list.length + ' resultado' + (list.length!==1?'s':'') : '';
+  document.getElementById('empty-state').style.display = list.length===0 ? 'block' : 'none';
+}
+
+// ════════════════════════════════════════════════════════════════════
+// VIEW SWITCH
+// ════════════════════════════════════════════════════════════════════
+function setView(v, btn){
+  currentView = v;
+  document.getElementById('view-temas').style.display = v==='temas' ? 'block' : 'none';
+  document.getElementById('view-conductores').style.display = v==='conductores' ? 'block' : 'none';
+  document.querySelectorAll('.user-tab').forEach((b,i)=> b.classList.toggle('active', (i===0&&v==='temas')||(i===1&&v==='conductores')) );
+  document.getElementById('vb-temas').classList.toggle('active', v==='temas');
+  document.getElementById('vb-conductores').classList.toggle('active', v==='conductores');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// RENDER ALL
+// ════════════════════════════════════════════════════════════════════
+function renderAll(){
+  updateKPIs();
+  renderChart();
+  renderTemas();
+  renderConductores();
+  updateFilterCount();
+}
+
+loadPersisted();
+buildTemaFilter();
+buildConductorSelect();
+renderAll();
+</script>
+</body>
+</html>
