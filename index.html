@@ -417,7 +417,8 @@ button { cursor: pointer; font-family: inherit; }
   <!-- [CAMBIO 10/12/2026] Antes: "Actas de Reunión — Seguimiento de Conductores" -->
   <span class="topbar-title">Meeting Manager — Seguimiento de Conductores</span>
   <div class="topbar-actions">
-    <button class="btn-outline" onclick="scrollToUpdatePanel()">↺ Actualizar base</button>
+    <!-- [CAMBIO 10/12/2026] Antes: "↺ Actualizar base" solo bajaba al panel. Ahora vuelve a leer el Sheet. -->
+    <button class="btn-outline" id="btnActualizar" onclick="actualizarDesdeSheet()">↺ Actualizar</button>
   </div>
 </div>
 
@@ -432,10 +433,9 @@ button { cursor: pointer; font-family: inherit; }
     <span>·</span>
     <span>Período: <strong id="meta-periodo">—</strong></span>
   </div>
-  <div class="data-banner" id="dataBanner">
-    <span id="dataBannerText"></span>
-    <button onclick="restoreOriginal()">Restaurar datos originales</button>
-  </div>
+  <!-- [CAMBIO 10/12/2026] ELIMINADA la franja "Conectado a Google Sheets… / Restaurar datos originales".
+       Se deja un contenedor oculto solo para que el código existente no falle. -->
+  <div id="dataBanner" style="display:none" hidden><span id="dataBannerText"></span></div>
 </div>
 
 <!-- USER/VIEW BAR -->
@@ -475,7 +475,9 @@ button { cursor: pointer; font-family: inherit; }
   </div>
 
   <!-- ACTUALIZAR BASE DE DATOS -->
-  <div class="panel" id="updatePanel">
+  <!-- [CAMBIO 10/12/2026] PANEL OCULTO: la actualización se hace solo con el botón "↺ Actualizar" del encabezado.
+       Se deja en el código (oculto) porque el script usa sus campos internos para la conexión al Sheet. -->
+  <div class="panel" id="updatePanel" style="display:none">
     <div class="panel-header" id="updateToggle" onclick="togglePanel('update')">
       <span class="panel-title">↺ Actualizar base de datos</span>
       <span class="panel-hint">Importá un Excel nuevo de MoreApp, agregá una charla puntual, o descargá una copia actualizada</span>
@@ -484,7 +486,7 @@ button { cursor: pointer; font-family: inherit; }
     <div class="panel-body" id="updateBody">
       <div class="update-block" style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid #f0f0ec;">
         <h4>① Conectar Google Sheet en tiempo real (recomendado)</h4>
-        <p class="hint">Pegá la URL de tu Google Apps Script (Web App) conectado a la hoja que alimenta MoreApp. Una vez conectado, el dashboard se refresca solo cada 60 segundos con las reuniones nuevas — sin que tengas que tocar nada. <b>Reemplaza la base actual en cada actualización.</b> ¿No lo tenés armado todavía? Pedime la guía paso a paso.</p>
+        <p class="hint">Pegá la URL de tu Google Apps Script (Web App) conectado a la hoja que alimenta MoreApp. Una vez conectado, el tablero lee el Sheet cada vez que se abre y cuando apretás <b>↺ Actualizar</b> (arriba a la derecha). <!-- [CAMBIO 10/12/2026] Antes: "se refresca solo cada 60 segundos con las reuniones nuevas — sin que tengas que tocar nada." --> <b>Reemplaza la base actual en cada actualización.</b> ¿No lo tenés armado todavía? Pedime la guía paso a paso.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <input type="text" id="sheetUrl" class="search-input" style="flex:1; min-width:300px; font-family:'SF Mono',monospace; font-size:11.5px;" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
           <button class="btn-primary" onclick="connectSheet(document.getElementById('sheetUrl').value.trim())">Conectar</button>
@@ -505,7 +507,7 @@ button { cursor: pointer; font-family: inherit; }
         </div>
         <div class="update-block">
           <h4>③ Agregar una charla puntual</h4>
-          <p class="hint">Para sumar una reunión sin tener que re-exportar todo el Excel. <b>Ojo:</b> si tenés una Google Sheet conectada, este agregado se pierde en el próximo refresco automático (agregalo directo en la planilla).</p>
+          <p class="hint">Para sumar una reunión sin tener que re-exportar todo el Excel. <b>Ojo:</b> si tenés una Google Sheet conectada, este agregado se pierde en la próxima actualización desde el Sheet <!-- [CAMBIO 10/12/2026] Antes: "en el próximo refresco automático" --> (agregalo directo en la planilla).</p>
           <div class="form-grid">
             <div class="form-field"><label>Fecha</label><input type="date" id="formFecha"></div>
             <div class="form-field"><label>Conductor</label><input type="text" id="formConductor" list="condList" placeholder="Nombre y apellido"></div>
@@ -955,7 +957,8 @@ dropEl.addEventListener('drop', e=>{
 const SHEET_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbwSIgHpyqibaMNk7-fVI_4MUNZI8mnvO74fru---mhq4JeZIId7-Qtzod0hgj4gkRfF7w/exec';
 // [CAMBIO 10/12/2026] Antes: 'bitacora_sheet_url'. Se cambia la clave para que los navegadores ignoren la URL del Apps Script anterior.
 const SHEET_URL_KEY = 'bitacora_sheet_url_v2';
-const SHEET_REFRESH_MS = 60000;
+// [CAMBIO 10/12/2026] ELIMINADO el refresco automático cada 60 s (SHEET_REFRESH_MS = 60000).
+// Los datos se leen del Sheet al abrir el tablero y cuando se aprieta "↺ Actualizar".
 let sheetTimer = null;
 
 function setSheetStatus(type, msg){
@@ -997,8 +1000,22 @@ function connectSheet(url){
   localStorage.setItem(SHEET_URL_KEY, url);
   document.getElementById('btnDisconnectSheet').style.display = 'inline-block';
   fetchFromSheet(url, false);
-  if(sheetTimer) clearInterval(sheetTimer);
-  sheetTimer = setInterval(()=>fetchFromSheet(url, true), SHEET_REFRESH_MS);
+  // [CAMBIO 10/12/2026] ELIMINADO: setInterval(()=>fetchFromSheet(url, true), SHEET_REFRESH_MS);
+}
+
+// [CAMBIO 10/12/2026] AGREGADO: botón "↺ Actualizar" de la barra superior.
+async function actualizarDesdeSheet(){
+  const url = localStorage.getItem(SHEET_URL_KEY) || (SHEET_URL_DEFAULT.startsWith('https://') ? SHEET_URL_DEFAULT : '');
+  const btn = document.getElementById('btnActualizar');
+  if(!url){ btn.textContent = '⚠ Sin conexión'; setTimeout(()=>btn.textContent='↺ Actualizar', 4000); return; }
+  btn.disabled = true; btn.textContent = 'Actualizando…';
+  await fetchFromSheet(url, false);
+  btn.disabled = false;
+  // [CAMBIO 10/12/2026] Como el panel está oculto, el error de conexión se avisa en el mismo botón.
+  if(document.getElementById('sheetStatusDot').classList.contains('error')){
+    btn.textContent = '⚠ Error al actualizar';
+    setTimeout(()=>btn.textContent='↺ Actualizar', 4000);
+  } else btn.textContent = '↺ Actualizar';
 }
 
 function disconnectSheet(){
